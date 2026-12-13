@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace BookSalesCore.ViewModels.Customers;
 
-public class CustomerCreateViewModel
+public class CustomerCreateViewModel : IPartnerTypeFields
 {
     [Required(ErrorMessage = "Vui lòng nhập tên khách hàng.")]
     [StringLength(200, ErrorMessage = "Tên khách hàng không được vượt quá 200 ký tự.")]
@@ -25,4 +25,10 @@ public class CustomerCreateViewModel
 
     [Display(Name = "Đang hoạt động")]
     public bool IsActive { get; set; } = true;
+
+    [Display(Name = "Là khách hàng")]
+    public bool IsCustomer { get; set; } = true;
+
+    [Display(Name = "Là nhà cung cấp")]
+    public bool IsSupplier { get; set; }
 }

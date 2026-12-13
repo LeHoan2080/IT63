@@ -35,17 +35,21 @@
                 <span asp-validation-for="ISBN" class="text-danger"></span>
             </div>
             <div class="col-md-6">
-                <label asp-for="CategoryName" class="form-label"></label>
-                <input asp-for="CategoryName" class="form-control" />
-                <span asp-validation-for="CategoryName" class="text-danger"></span>
+                <label asp-for="ProductCategoryId" class="form-label"></label>
+                <select asp-for="ProductCategoryId" asp-items="Model.CategoryOptions" class="form-select" data-searchable data-detail-url="@Url.Action("Details", "ProductCategories")">
+                    <option value="">— Chưa phân ngành hàng —</option>
+                </select>
+                <span asp-validation-for="ProductCategoryId" class="text-danger"></span>
             </div>
             <div class="col-md-6">
                 <label asp-for="SalePrice" class="form-label"></label>
                 <div class="input-group">
-                    <input asp-for="SalePrice" type="number" min="0" step="1" class="form-control" />
+                    <input asp-for="SalePrice" type="number" class="form-control" readonly aria-describedby="salePriceHelp" />
                     <span class="input-group-text">₫</span>
                 </div>
-                <span asp-validation-for="SalePrice" class="text-danger"></span>
+                <div id="salePriceHelp" class="form-text">
+                    Giá bán do <strong>Quản lý bán hàng</strong> đổi bằng nút <strong>Cập nhật giá</strong> ở trang chi tiết sách để hệ thống ghi lịch sử giá.
+                </div>
             </div>
             <div class="col-md-6 d-flex align-items-end">
                 <div class="form-check mb-2">

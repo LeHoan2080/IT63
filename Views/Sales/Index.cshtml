@@ -95,7 +95,7 @@
                         <th>Khách hàng</th>
                         <th>Trạng thái</th>
                         <th>Lý do hủy</th>
-                        <th class="text-end">Tổng tiền</th>
+                        <th class="text-end">Tổng sau thuế</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -131,7 +131,7 @@
                                     <span class="text-muted">—</span>
                                 }
                             </td>
-                            <td class="text-end text-nowrap">@order.TotalAmount.ToString("N0", culture) ₫</td>
+                            <td class="text-end text-nowrap">@order.TotalAfterTax.ToString("N0", culture) ₫</td>
                         </tr>
                     }
                 </tbody>

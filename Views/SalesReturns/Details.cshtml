@@ -1,0 +1,207 @@
+@model SalesReturnDetailsViewModel
+
+@{
+    var order = Model.Order;
+    ViewData["Title"] = order.OrderNumber;
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var statusBar = DocumentStatus.ReturnBar(order.Status);
+    var actionText = new Dictionary<string, string>
+    {
+        ["Created"] = "Tạo đơn trả hàng",
+        ["Updated"] = "Cập nhật đơn trả hàng",
+        ["Sent"] = "Gửi duyệt",
+        ["Confirmed"] = "Duyệt đơn trả hàng",
+        ["Cancelled"] = "Hủy đơn trả hàng"
+    };
+}
+
+<section class="page-heading align-items-start">
+    <div>
+        <div class="eyebrow">
+            <a asp-controller="SalesReturns" asp-action="Index">Đơn trả hàng</a> / @order.OrderNumber
+        </div>
+        <h1 class="page-title">Đơn trả hàng @order.OrderNumber</h1>
+        <p class="page-subtitle">
+            Trả hàng cho đơn bán
+            <a asp-controller="Sales" asp-action="Details" asp-route-id="@order.OriginalSalesOrderId">@Model.OriginalOrderNumber</a>
+        </p>
+    </div>
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            @if (Model.CanEdit)
+            {
+                <a asp-action="Edit" asp-route-id="@order.SalesOrderId" class="btn btn-outline-primary">Sửa</a>
+                <form asp-action="Submit" asp-route-id="@order.SalesOrderId" method="post">
+                    <button type="submit" class="btn btn-outline-primary">Gửi duyệt</button>
+                </form>
+            }
+            @if (Model.CanApprove)
+            {
+                <form asp-action="Approve" asp-route-id="@order.SalesOrderId" method="post"
+                      onsubmit="return confirm('Duyệt đơn trả @order.OrderNumber? Hệ thống sẽ sinh phiếu nhập kho và cộng lại tồn kho.');">
+                    <button type="submit" class="btn btn-primary">Duyệt đơn trả</button>
+                </form>
+            }
+            @if (Model.CanCancel)
+            {
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelReturnModal">
+                    @(order.Status == "Sent" && Model.CanApprove ? "Từ chối" : "Hủy đơn trả")
+                </button>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+        </div>
+    </div>
+</section>
+
+<div class="row g-3">
+    <div class="col-xl-8">
+        <section class="app-panel mb-3">
+            <div class="panel-heading">
+                <div>
+                    <h2 class="panel-title">Thông tin đơn trả hàng</h2>
+                    <p class="panel-caption">Đơn trả dùng chung hồ sơ với đơn bán, phân loại là Trả hàng.</p>
+                </div>
+                <partial name="_StatusBar" model="statusBar" />
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="detail-label">Loại chứng từ</div>
+                    <div><span class="badge text-bg-warning">Trả hàng bán</span></div>
+                </div>
+                <div class="col-md-6">
+                    <div class="detail-label">Đơn bán gốc</div>
+                    <div>
+                        <a asp-controller="Sales" asp-action="Details" asp-route-id="@order.OriginalSalesOrderId" class="fw-semibold">@Model.OriginalOrderNumber</a>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="detail-label">Khách hàng</div>
+                    <a asp-controller="Customers" asp-action="Details" asp-route-id="@order.CustomerId" class="fw-semibold">@order.CustomerNameSnapshot</a>
+                    <div class="text-muted small">@order.Customer.CustomerCode</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="detail-label">Người lập</div>
+                    <div>@Model.CreatedByName · @Model.LocalOrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+                @if (order.Status == "Confirmed")
+                {
+                    <div class="col-md-6">
+                        <div class="detail-label">Người duyệt</div>
+                        <div>@Model.ConfirmedByName · @Model.LocalConfirmedAt?.ToString("dd/MM/yyyy HH:mm")</div>
+                    </div>
+                }
+                <div class="col-md-6">
+                    <div class="detail-label">Phiếu nhập kho</div>
+                    <div>
+                        @if (Model.StockReceiptId is long receiptId)
+                        {
+                            <a asp-controller="StockReceipts" asp-action="Details" asp-route-id="@receiptId">@Model.StockReceiptNumber</a>
+                            <span class="status-badge status-confirmed ms-1">Nhập trả hàng bán</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Sinh tự động khi quản lý duyệt đơn trả.</span>
+                        }
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="detail-label">Lý do trả hàng</div>
+                    <div class="note-content fw-semibold">@order.ReturnReason</div>
+                </div>
+                @if (order.Note is not null)
+                {
+                    <div class="col-12">
+                        <div class="detail-label">Ghi chú</div>
+                        <div class="note-content">@order.Note</div>
+                    </div>
+                }
+                @if (order.Status == "Cancelled")
+                {
+                    <div class="col-12">
+                        <div class="alert alert-danger mb-0">
+                            <div class="detail-label">Lý do hủy</div>
+                            <div class="note-content fw-semibold">@order.CancellationReason</div>
+                            <div class="small mt-2">
+                                Người hủy: <strong>@Model.CancelledByName</strong>
+                                <span class="ms-3">Thời gian: @Model.LocalCancelledAt?.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="app-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2 class="panel-title">Dòng sản phẩm trả lại</h2>
+                    <p class="panel-caption">Đơn giá theo đơn bán gốc. Giá trị trả được trừ vào doanh thu khi đơn được duyệt.</p>
+                </div>
+            </div>
+            <partial name="_OrderLinesTable" model="order" />
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="app-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2 class="panel-title">Lịch sử hoạt động</h2>
+                    <p class="panel-caption">Thao tác trạng thái và người thực hiện.</p>
+                </div>
+            </div>
+            @if (Model.History.Count == 0)
+            {
+                <p class="text-muted small mb-0">Chưa có sự kiện được ghi nhận.</p>
+            }
+            else
+            {
+                <ol class="activity-timeline">
+                    @foreach (var item in Model.History)
+                    {
+                        <li>
+                            <span class="timeline-dot"></span>
+                            <div class="activity-title">
+                                @actionText.GetValueOrDefault(item.Action, item.Action)
+                                @if (item.OldValue is not null && item.NewValue is not null && item.OldValue != item.NewValue)
+                                {
+                                    <span class="text-muted fw-normal">
+                                        · @DocumentStatus.ReturnLabel(item.OldValue) → @DocumentStatus.ReturnLabel(item.NewValue)
+                                    </span>
+                                }
+                            </div>
+                            <div class="activity-meta">@item.LocalCreatedAt.ToString("dd/MM/yyyy HH:mm") · @item.ActorName</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Reason))
+                            {
+                                <div class="activity-reason">@item.Reason</div>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </div>
+</div>
+
+@if (Model.CanCancel)
+{
+    <div class="modal fade" id="cancelReturnModal" tabindex="-1" aria-labelledby="cancelReturnTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <form asp-action="Cancel" asp-route-id="@order.SalesOrderId" method="post" class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="cancelReturnTitle">Hủy đơn trả hàng @order.OrderNumber</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">Đơn trả bị hủy sẽ không sinh phiếu nhập kho. Số lượng được giải phóng để trả ở đơn khác.</p>
+                    <label for="cancelReason" class="form-label">Lý do hủy <span class="text-danger">*</span></label>
+                    <textarea id="cancelReason" name="reason" class="form-control" rows="3" maxlength="500" required></textarea>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

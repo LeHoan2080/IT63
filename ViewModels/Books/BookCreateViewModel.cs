@@ -14,9 +14,10 @@ public class BookCreateViewModel
     [Display(Name = "Tên sách")]
     public string BookTitle { get; set; } = string.Empty;
 
-    [StringLength(150)]
-    [Display(Name = "Thể loại")]
-    public string? CategoryName { get; set; }
+    [Display(Name = "Ngành hàng")]
+    public long? ProductCategoryId { get; set; }
+
+    public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> CategoryOptions { get; set; } = new();
 
     [Range(typeof(decimal), "0", "999999999999999999",
         ErrorMessage = "Giá bán phải lớn hơn hoặc bằng 0.")]

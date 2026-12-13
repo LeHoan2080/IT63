@@ -84,6 +84,11 @@ builder.Services
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<AppSettingsService>();
+builder.Services.AddScoped<BookSalesCore.Services.Catalog.ProductCategoryService>();
+builder.Services.AddScoped<BookSalesCore.Services.Inventory.InventoryService>();
+builder.Services.AddScoped<BookSalesCore.Services.Inventory.StockIssueService>();
+builder.Services.AddScoped<BookSalesCore.Services.Inventory.SalesReturnService>();
 builder.Services.AddScoped<IReportsPdfService, ReportsPdfService>();
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordHasher<AppUser>,
     Microsoft.AspNetCore.Identity.PasswordHasher<AppUser>>();

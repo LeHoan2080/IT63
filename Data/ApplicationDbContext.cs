@@ -19,6 +19,15 @@ public class ApplicationDbContext : DbContext
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<StockReceipt> StockReceipts => Set<StockReceipt>();
+    public DbSet<StockReceiptLine> StockReceiptLines => Set<StockReceiptLine>();
+    public DbSet<InventoryBalance> InventoryBalances => Set<InventoryBalance>();
+    public DbSet<StockIssue> StockIssues => Set<StockIssue>();
+    public DbSet<StockIssueLine> StockIssueLines => Set<StockIssueLine>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<BookPriceHistory> BookPriceHistories => Set<BookPriceHistory>();
+    public DbSet<TaxRate> TaxRates => Set<TaxRate>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -60,6 +69,18 @@ public class ApplicationDbContext : DbContext
             .IncrementsBy(1);
 
         builder.HasSequence<long>("SalesOrderNumberSequence")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        builder.HasSequence<long>("StockReceiptNumberSequence")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        builder.HasSequence<long>("StockIssueNumberSequence")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        builder.HasSequence<long>("SalesReturnNumberSequence")
             .StartsAt(1)
             .IncrementsBy(1);
 

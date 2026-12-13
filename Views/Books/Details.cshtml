@@ -12,6 +12,12 @@
         <p class="text-muted mb-0">Thông tin chi tiết mặt hàng trong danh mục sách.</p>
     </div>
     <div class="d-flex gap-2">
+        @if (Model.CanUpdatePrice)
+        {
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#updatePriceModal">
+                Cập nhật giá
+            </button>
+        }
         <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
         @if (User.IsInRole("Administrator"))
         {
@@ -34,8 +40,17 @@
                     <dd class="col-sm-8">@Model.BookTitle</dd>
                     <dt class="col-sm-4 text-muted fw-normal">ISBN</dt>
                     <dd class="col-sm-8">@(Model.ISBN ?? "—")</dd>
-                    <dt class="col-sm-4 text-muted fw-normal">Thể loại</dt>
-                    <dd class="col-sm-8">@(Model.CategoryName ?? "—")</dd>
+                    <dt class="col-sm-4 text-muted fw-normal">Ngành hàng</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.ProductCategoryId.HasValue)
+                        {
+                            <a asp-controller="ProductCategories" asp-action="Details" asp-route-id="@Model.ProductCategoryId">@Model.CategoryName</a>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </dd>
                     <dt class="col-sm-4 text-muted fw-normal">Giá bán</dt>
                     <dd class="col-sm-8 fw-semibold">@Model.SalePrice.ToString("N0", culture) ₫</dd>
                     <dt class="col-sm-4 text-muted fw-normal">Trạng thái</dt>
@@ -72,3 +87,114 @@
         </section>
     </div>
 </div>
+
+<section class="card mt-3">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0">Lịch sử giá</h2>
+        <span class="text-muted small">@Model.PriceHistory.Count lần ghi nhận</span>
+    </div>
+    @if (Model.PriceHistory.Count == 0)
+    {
+        <div class="card-body text-muted">Chưa có lịch sử giá.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table app-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th class="text-end">Giá cũ</th>
+                        <th class="text-end">Giá mới</th>
+                        <th class="text-end">Thay đổi</th>
+                        <th>Đơn vị tính</th>
+                        <th>Người cập nhật</th>
+                        <th>Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.PriceHistory)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@item.ChangedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end text-nowrap">@(item.OldPrice is decimal oldPrice ? oldPrice.ToString("N0", culture) + " ₫" : "—")</td>
+                            <td class="text-end text-nowrap fw-semibold">@item.NewPrice.ToString("N0", culture) ₫</td>
+                            <td class="text-end text-nowrap">
+                                @if (item.OldPrice is decimal before && before != item.NewPrice)
+                                {
+                                    var diff = item.NewPrice - before;
+                                    var up = diff > 0;
+                                    <span class="@(up ? "text-success" : "text-danger")">
+                                        @(up ? "▲" : "▼") @Math.Abs(diff).ToString("N0", culture) ₫
+                                        @if (before > 0)
+                                        {
+                                            <span class="small">(@((diff / before).ToString("+0.#%;-0.#%", culture)))</span>
+                                        }
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Giá khởi tạo</span>
+                                }
+                            </td>
+                            <td>@item.Unit</td>
+                            <td>@(item.ChangedBy ?? "—")</td>
+                            <td class="text-break">@(item.Note ?? "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (Model.CanUpdatePrice)
+{
+    <div class="modal fade" id="updatePriceModal" tabindex="-1" aria-labelledby="updatePriceTitle" aria-hidden="true">
+        <div class="modal-dialog">
+            <form asp-action="UpdatePrice" method="post" class="modal-content">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="BookId" value="@Model.BookId" />
+                <input type="hidden" name="CurrentPrice" value="@Model.SalePrice.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" />
+                <div class="modal-header">
+                    <h2 class="modal-title h5" id="updatePriceTitle">Cập nhật giá bán</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">@Model.SKU · @Model.BookTitle</p>
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label" for="currentPriceDisplay">Giá hiện tại</label>
+                            <div class="input-group">
+                                <input id="currentPriceDisplay" class="form-control" value="@Model.SalePrice.ToString("N0", culture)" readonly />
+                                <span class="input-group-text">₫</span>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label" for="priceUnit">Đơn vị tính</label>
+                            <input id="priceUnit" class="form-control" value="@Model.SalesUnit" readonly />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="newPrice">Giá mới <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <input id="newPrice" name="NewPrice" type="number" min="0" step="1" class="form-control" required
+                                       inputmode="numeric" aria-describedby="newPriceHelp" />
+                                <span class="input-group-text">₫ / @Model.SalesUnit</span>
+                            </div>
+                            <div id="newPriceHelp" class="form-text">Giá trên các chứng từ đã lập không thay đổi.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="priceNote">Ghi chú</label>
+                            <textarea id="priceNote" name="Note" class="form-control" rows="2" maxlength="500"
+                                      placeholder="Ví dụ: điều chỉnh theo giá nhà xuất bản"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">Lưu giá mới</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

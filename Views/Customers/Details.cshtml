@@ -55,6 +55,22 @@
                     <dd class="col-sm-8">@(Model.Email ?? "—")</dd>
                     <dt class="col-sm-4 text-muted fw-normal">Địa chỉ</dt>
                     <dd class="col-sm-8">@(Model.Address ?? "—")</dd>
+                    <dt class="col-sm-4 text-muted fw-normal">Loại đối tác</dt>
+                    <dd class="col-sm-8">
+                        @if (Model.IsCustomer)
+                        {
+                            <span class="badge text-bg-light border">Khách hàng</span>
+                        }
+                        @if (Model.IsSupplier && !(User.IsInRole("Administrator") || User.IsInRole("SalesManager")))
+                        {
+                            <span class="badge text-bg-light border">Nhà cung cấp</span>
+                        }
+                        else if (Model.IsSupplier)
+                        {
+                            <a asp-controller="Suppliers" asp-action="Details" asp-route-id="@Model.CustomerId"
+                               class="badge text-bg-light border text-decoration-none">Nhà cung cấp ›</a>
+                        }
+                    </dd>
                     <dt class="col-sm-4 text-muted fw-normal">Trạng thái</dt>
                     <dd class="col-sm-8">
                         @if (Model.IsActive)
@@ -93,9 +109,9 @@
             <div class="col-12">
                 <section class="card h-100">
                     <div class="card-body">
-                        <div class="text-muted small">Giá trị đơn đã xác nhận</div>
+                        <div class="text-muted small">Doanh số thuần sau thuế (đã trừ hàng trả)</div>
                         <div class="fs-4 fw-semibold text-success">@Model.ConfirmedSales.ToString("N0", culture) ₫</div>
-                        <div class="small text-muted">Không bao gồm chứng từ đã hủy; không phải số tiền đã thu.</div>
+                        <div class="small text-muted">Đơn bán đã xác nhận trừ đơn trả hàng đã duyệt; không phải số tiền đã thu.</div>
                     </div>
                 </section>
             </div>

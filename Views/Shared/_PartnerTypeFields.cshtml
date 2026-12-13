@@ -1,0 +1,35 @@
+@model IPartnerTypeFields
+@{
+    // Chỉ quản lý (SalesManager) và quản trị được đánh dấu / bỏ đánh dấu nhà cung cấp.
+    var canManageSuppliers = User.IsInRole("Administrator") || User.IsInRole("SalesManager");
+}
+
+<fieldset class="mt-3">
+    <legend class="form-label mb-1">Loại đối tác</legend>
+    <div class="d-flex flex-wrap gap-4">
+        <div class="form-check">
+            <input asp-for="IsCustomer" class="form-check-input" />
+            <label asp-for="IsCustomer" class="form-check-label"></label>
+        </div>
+        <div class="form-check">
+            @if (canManageSuppliers)
+            {
+                <input asp-for="IsSupplier" class="form-check-input" />
+                <label asp-for="IsSupplier" class="form-check-label"></label>
+            }
+            else
+            {
+                <input type="checkbox" id="IsSupplierReadonly" class="form-check-input" disabled checked="@Model.IsSupplier" />
+                <label for="IsSupplierReadonly" class="form-check-label">Nhà cung cấp</label>
+            }
+        </div>
+    </div>
+    <span asp-validation-for="IsCustomer" class="text-danger d-block"></span>
+    <div class="form-text">
+        Một đối tác có thể vừa là khách hàng vừa là nhà cung cấp và sẽ xuất hiện ở cả hai màn hình.
+        @if (!canManageSuppliers)
+        {
+            <span>Chỉ quản lý được thêm hoặc bỏ nhà cung cấp.</span>
+        }
+    </div>
+</fieldset>

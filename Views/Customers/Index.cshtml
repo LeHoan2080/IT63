@@ -78,6 +78,10 @@
                                 {
                                     <span class="badge text-bg-info ms-1">Khách lẻ</span>
                                 }
+                                @if (customer.IsSupplier)
+                                {
+                                    <span class="badge text-bg-light border ms-1">Cũng là NCC</span>
+                                }
                             </td>
                             <td>@(customer.Phone ?? "—")</td>
                             <td>@(customer.Email ?? "—")</td>

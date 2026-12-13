@@ -51,6 +51,9 @@
                     <option value="Sent" selected="@(actionFilter == "Sent")">Gửi chứng từ</option>
                     <option value="Confirmed" selected="@(actionFilter == "Confirmed")">Xác nhận chứng từ</option>
                     <option value="Cancelled" selected="@(actionFilter == "Cancelled")">Hủy chứng từ</option>
+                    <option value="Completed" selected="@(actionFilter == "Completed")">Hoàn thành phiếu kho</option>
+                    <option value="Reopened" selected="@(actionFilter == "Reopened")">Mở lại / chuyển nháp</option>
+                    <option value="PriceChanged" selected="@(actionFilter == "PriceChanged")">Cập nhật giá bán</option>
                     <option value="RoleChanged" selected="@(actionFilter == "RoleChanged")">Thay đổi vai trò</option>
                     <option value="Created" selected="@(actionFilter == "Created")">Tạo mới</option>
                     <option value="Updated" selected="@(actionFilter == "Updated")">Cập nhật</option>
@@ -61,7 +64,13 @@
                 <select id="entityName" name="entityName" class="form-select">
                     <option value="">Tất cả</option>
                     <option value="SalesOrder" selected="@(entityName == "SalesOrder")">Chứng từ bán hàng</option>
+                    <option value="SalesReturn" selected="@(entityName == "SalesReturn")">Đơn trả hàng bán</option>
                     <option value="User" selected="@(entityName == "User")">Người dùng</option>
+                    <option value="StockReceipt" selected="@(entityName == "StockReceipt")">Phiếu nhập kho</option>
+                    <option value="StockIssue" selected="@(entityName == "StockIssue")">Phiếu xuất kho</option>
+                    <option value="TaxRate" selected="@(entityName == "TaxRate")">Thuế bán hàng</option>
+                    <option value="Book" selected="@(entityName == "Book")">Sách</option>
+                    <option value="AppSetting" selected="@(entityName == "AppSetting")">Cấu hình hệ thống</option>
                 </select>
             </div>
             <div class="col-12 col-md-4 col-lg-2 d-flex gap-2">
@@ -132,6 +141,15 @@
                                         break;
                                     case "Updated":
                                         <span class="badge text-bg-secondary">Cập nhật</span>
+                                        break;
+                                    case "Completed":
+                                        <span class="badge text-bg-success">Hoàn thành</span>
+                                        break;
+                                    case "PriceChanged":
+                                        <span class="badge text-bg-info">Cập nhật giá</span>
+                                        break;
+                                    case "Reopened":
+                                        <span class="badge text-bg-warning">Mở lại</span>
                                         break;
                                     default:
                                         <span class="badge text-bg-secondary">@log.Action</span>

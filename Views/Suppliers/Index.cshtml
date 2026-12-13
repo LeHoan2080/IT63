@@ -1,0 +1,102 @@
+@model SupplierListViewModel
+
+@{
+    ViewData["Title"] = "Nhà cung cấp";
+}
+
+<section class="page-heading">
+    <div>
+        <div class="eyebrow">Bán hàng / Nhà cung cấp</div>
+        <h1 class="page-title">Nhà cung cấp</h1>
+        <p class="page-subtitle">Danh bạ nhà cung cấp và lịch sử nhập kho.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">＋ Thêm nhà cung cấp</a>
+</section>
+
+<form method="get" asp-action="Index" class="app-panel mb-3">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-6">
+            <label for="searchTerm" class="form-label">Tìm kiếm</label>
+            <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
+                   class="form-control" placeholder="Mã, tên, điện thoại hoặc email" />
+        </div>
+        <div class="col-md-3">
+            <label for="status" class="form-label">Trạng thái</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="active" selected="@(Model.Status == "active")">Đang hoạt động</option>
+                <option value="inactive" selected="@(Model.Status == "inactive")">Ngừng hoạt động</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<section class="app-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="panel-title">Danh bạ nhà cung cấp</h2>
+        <span class="small text-muted">@Model.TotalItems nhà cung cấp</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Tên nhà cung cấp</th>
+                    <th>Số điện thoại</th>
+                    <th>Email</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Suppliers.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-5">Không tìm thấy nhà cung cấp.</td></tr>
+                }
+                else
+                {
+                    @foreach (var supplier in Model.Suppliers)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-nowrap">@supplier.CustomerCode</td>
+                            <td>
+                                @supplier.CustomerName
+                                @if (supplier.IsCustomer)
+                                {
+                                    <span class="badge text-bg-light border ms-1">Cũng là khách hàng</span>
+                                }
+                            </td>
+                            <td>@(supplier.Phone ?? "—")</td>
+                            <td>@(supplier.Email ?? "—")</td>
+                            <td>
+                                <span class="status-badge @(supplier.IsActive ? "status-confirmed" : "status-cancelled")">
+                                    @(supplier.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
+                                </span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@supplier.CustomerId"
+                                   class="btn btn-sm btn-outline-secondary">Xem</a>
+                                @if (supplier.IsActive)
+                                {
+                                    <a asp-controller="StockReceipts" asp-action="Create"
+                                       asp-route-supplierId="@supplier.CustomerId"
+                                       class="btn btn-sm btn-outline-secondary">Nhập kho</a>
+                                }
+                                <a asp-action="Edit" asp-route-id="@supplier.CustomerId"
+                                   class="btn btn-sm btn-outline-primary">Sửa</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (ViewData["Pagination"] is PaginationViewModel pagination)
+    {
+        @await Html.PartialAsync("_Pagination", pagination)
+    }
+</section>

@@ -29,9 +29,11 @@
                 <span asp-validation-for="ISBN" class="text-danger"></span>
             </div>
             <div class="col-md-6">
-                <label asp-for="CategoryName" class="form-label"></label>
-                <input asp-for="CategoryName" class="form-control" />
-                <span asp-validation-for="CategoryName" class="text-danger"></span>
+                <label asp-for="ProductCategoryId" class="form-label"></label>
+                <select asp-for="ProductCategoryId" asp-items="Model.CategoryOptions" class="form-select" data-searchable data-detail-url="@Url.Action("Details", "ProductCategories")">
+                    <option value="">— Chưa phân ngành hàng —</option>
+                </select>
+                <span asp-validation-for="ProductCategoryId" class="text-danger"></span>
             </div>
             <div class="col-md-6">
                 <label asp-for="SalePrice" class="form-label"></label>

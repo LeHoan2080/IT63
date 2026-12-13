@@ -29,7 +29,8 @@ public class ReportsPdfService : IReportsPdfService
                 column.Item().Row(row =>
                 {
                     row.Spacing(8);
-                    SummaryCard(row.RelativeItem(), "Giá trị đơn đã xác nhận", FormatCurrency(model.TotalSales));
+                    SummaryCard(row.RelativeItem(), "Doanh thu thuần sau thuế (đã trừ hàng trả)", FormatCurrency(model.TotalSales));
+                    SummaryCard(row.RelativeItem(), "Hàng trả đã duyệt", "-" + FormatCurrency(model.ReturnAmount));
                     SummaryCard(row.RelativeItem(), "Đơn xác nhận theo ngày xác nhận", model.SalesConfirmedOrderCount.ToString("N0", VietnameseCulture));
                     SummaryCard(row.RelativeItem(), "Tổng chứng từ", model.TotalOrderCount.ToString("N0", VietnameseCulture));
                     SummaryCard(row.RelativeItem(), "Đơn đã hủy", model.CancelledCount.ToString("N0", VietnameseCulture));
@@ -137,7 +138,7 @@ public class ReportsPdfService : IReportsPdfService
     public byte[] GenerateSalesOrdersPdf(SalesOrderListViewModel model)
     {
         var filterSummary = BuildSalesFilterSummary(model);
-        var totalAmount = model.SalesOrders.Sum(order => order.TotalAmount);
+        var totalAmount = model.SalesOrders.Sum(order => order.TotalAfterTax);
 
         return Document.Create(document => document.Page(page =>
         {
@@ -150,7 +151,7 @@ public class ReportsPdfService : IReportsPdfService
                 {
                     row.Spacing(8);
                     SummaryCard(row.RelativeItem(), "Số chứng từ", model.TotalItems.ToString("N0", VietnameseCulture));
-                    SummaryCard(row.RelativeItem(), "Tổng giá trị danh sách", FormatCurrency(totalAmount));
+                    SummaryCard(row.RelativeItem(), "Tổng giá trị danh sách (sau thuế)", FormatCurrency(totalAmount));
                     SummaryCard(row.RelativeItem(), "Đã xác nhận", model.SalesOrders.Count(order => order.Status == "Confirmed").ToString("N0", VietnameseCulture));
                 });
 
@@ -171,7 +172,7 @@ public class ReportsPdfService : IReportsPdfService
                         HeaderCell(header.Cell(), "Ngày lập");
                         HeaderCell(header.Cell(), "Khách hàng");
                         HeaderCell(header.Cell(), "Trạng thái");
-                        HeaderCell(header.Cell(), "Tổng tiền", true);
+                        HeaderCell(header.Cell(), "Tổng sau thuế", true);
                     });
 
                     foreach (var order in model.SalesOrders)
@@ -180,7 +181,7 @@ public class ReportsPdfService : IReportsPdfService
                         BodyCell(table.Cell(), order.OrderDate.ToString("dd/MM/yyyy HH:mm"));
                         BodyCell(table.Cell(), $"{order.CustomerNameSnapshot}\n{order.Customer.CustomerCode}");
                         BodyCell(table.Cell(), GetStatusLabel(order.Status));
-                        BodyCell(table.Cell(), FormatCurrency(order.TotalAmount), true);
+                        BodyCell(table.Cell(), FormatCurrency(order.TotalAfterTax), true);
                     }
 
                     table.Footer(footer =>

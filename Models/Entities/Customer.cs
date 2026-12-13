@@ -33,6 +33,14 @@ public class Customer
     [Display(Name = "Đang hoạt động")]
     public bool IsActive { get; set; } = true;
 
+    // Đối tác dùng chung một bảng: một đối tác có thể vừa là khách hàng vừa là nhà cung cấp.
+    // Phải tích ít nhất một loại.
+    [Display(Name = "Là khách hàng")]
+    public bool IsCustomer { get; set; } = true;
+
+    [Display(Name = "Là nhà cung cấp")]
+    public bool IsSupplier { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime? UpdatedAt { get; set; }

@@ -39,7 +39,7 @@ public class CustomersController : Controller
 
         page = Math.Max(1, page);
 
-        var query = _context.Customers.AsNoTracking();
+        var query = _context.Customers.AsNoTracking().Where(c => c.IsCustomer);
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
@@ -107,7 +107,7 @@ public class CustomersController : Controller
         string? searchTerm,
         string? status)
     {
-        var query = _context.Customers.AsNoTracking();
+        var query = _context.Customers.AsNoTracking().Where(c => c.IsCustomer);
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
@@ -168,7 +168,9 @@ public class CustomersController : Controller
                 item.Phone,
                 item.Email,
                 item.Address,
-                item.IsActive
+                item.IsActive,
+                item.IsCustomer,
+                item.IsSupplier
             })
             .FirstOrDefaultAsync();
 
@@ -179,7 +181,12 @@ public class CustomersController : Controller
 
         var ordersQuery = _context.SalesOrders
             .AsNoTracking()
-            .Where(order => order.CustomerId == id);
+            .Where(order => order.CustomerId == id && order.OrderType == SalesOrder.TypeSale);
+
+        // Đơn trả hàng đã duyệt của khách được trừ vào doanh số.
+        var returnsQuery = _context.SalesOrders
+            .AsNoTracking()
+            .Where(order => order.CustomerId == id && order.OrderType == SalesOrder.TypeReturn && order.Status == "Confirmed");
 
         if (!User.IsInRole("Administrator") &&
             !User.IsInRole("SalesManager"))
@@ -191,6 +198,7 @@ public class CustomersController : Controller
             }
 
             ordersQuery = ordersQuery.Where(order => order.CreatedByUserId == userId);
+            returnsQuery = returnsQuery.Where(order => order.OriginalSalesOrder!.CreatedByUserId == userId);
         }
 
         var totalOrders = await ordersQuery.CountAsync();
@@ -206,7 +214,7 @@ public class CustomersController : Controller
             .Select(group => new
             {
                 Count = group.Count(),
-                Total = group.Sum(order => order.TotalAmount)
+                Total = group.Sum(order => order.TotalAfterTax)
             })
             .FirstOrDefaultAsync();
 
@@ -221,7 +229,7 @@ public class CustomersController : Controller
                 OrderNumber = order.OrderNumber,
                 OrderDate = order.OrderDate,
                 CustomerName = order.CustomerNameSnapshot,
-                TotalAmount = order.TotalAmount,
+                TotalAmount = order.TotalAfterTax,
                 Status = order.Status
             })
             .ToListAsync();
@@ -244,11 +252,13 @@ public class CustomersController : Controller
             Address = customer.Address,
             IsActive = customer.IsActive,
             IsWalkInCustomer = customer.CustomerCode == "CUS-WALKIN",
+            IsCustomer = customer.IsCustomer,
+            IsSupplier = customer.IsSupplier,
             Page = page,
             PageSize = pageSize,
             TotalOrders = totalOrders,
             ConfirmedOrders = confirmedSummary?.Count ?? 0,
-            ConfirmedSales = confirmedSummary?.Total ?? 0m,
+            ConfirmedSales = (confirmedSummary?.Total ?? 0m) - (await returnsQuery.SumAsync(order => (decimal?)order.TotalAfterTax) ?? 0m),
             SalesOrders = salesOrders
         };
 
@@ -279,6 +289,14 @@ public class CustomersController : Controller
     [Authorize(Roles = "Administrator,SalesManager,SalesStaff")]
     public async Task<IActionResult> Create(CustomerCreateViewModel model)
     {
+        // Nhân viên không được tạo nhà cung cấp (kể cả qua form khách hàng).
+        if (!CanManageSuppliers())
+        {
+            model.IsSupplier = false;
+        }
+
+        PartnerTypeValidation.Validate(ModelState, model.IsCustomer, model.IsSupplier);
+
         if (!ModelState.IsValid)
         {
             return View(model);
@@ -296,6 +314,8 @@ public class CustomersController : Controller
             Email = NormalizeOptional(model.Email),
             Address = NormalizeOptional(model.Address),
             IsActive = !isAdministrator || model.IsActive,
+            IsCustomer = model.IsCustomer,
+            IsSupplier = model.IsSupplier,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -344,7 +364,9 @@ public class CustomersController : Controller
             Phone = customer.Phone,
             Email = customer.Email,
             Address = customer.Address,
-            IsActive = customer.IsActive
+            IsActive = customer.IsActive,
+            IsCustomer = customer.IsCustomer,
+            IsSupplier = customer.IsSupplier
         };
 
         return View(model);
@@ -383,6 +405,13 @@ public class CustomersController : Controller
             model.IsActive = customer.IsActive;
         }
 
+        if (!CanManageSuppliers())
+        {
+            model.IsSupplier = customer.IsSupplier;
+        }
+
+        PartnerTypeValidation.Validate(ModelState, model.IsCustomer, model.IsSupplier);
+
         if (!ModelState.IsValid)
         {
             model.CustomerCode = customer.CustomerCode;
@@ -398,6 +427,8 @@ public class CustomersController : Controller
         customer.Phone = NormalizeOptional(model.Phone);
         customer.Email = NormalizeOptional(model.Email);
         customer.Address = NormalizeOptional(model.Address);
+        customer.IsCustomer = model.IsCustomer;
+        customer.IsSupplier = model.IsSupplier;
         customer.UpdatedAt = DateTime.UtcNow;
 
         try
@@ -435,4 +466,7 @@ public class CustomersController : Controller
             return TimeZoneInfo.FindSystemTimeZoneById("SE Asia Standard Time");
         }
     }
+
+    private bool CanManageSuppliers() =>
+        User.IsInRole("Administrator") || User.IsInRole("SalesManager");
 }

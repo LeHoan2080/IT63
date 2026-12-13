@@ -1,0 +1,108 @@
+@model InventoryListViewModel
+
+@{
+    ViewData["Title"] = "Kho - Tồn kho";
+    var canConfirm = User.IsInRole("Administrator") || User.IsInRole("SalesManager");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <div class="text-muted small mb-1">Danh mục / Kho</div>
+        <h1 class="page-title mb-1">Tồn kho hiện tại</h1>
+        <p class="text-muted mb-0">Số lượng tồn được cộng khi quản lý xác nhận phiếu nhập kho.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="StockReceipts" asp-action="Index" class="btn btn-outline-secondary">Phiếu nhập kho</a>
+        <a asp-controller="StockReceipts" asp-action="Create" class="btn btn-primary">Tạo phiếu nhập kho</a>
+    </div>
+</div>
+
+@if (Model.PendingReceiptCount > 0)
+{
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+        <span>
+            Có <strong>@Model.PendingReceiptCount.ToString("N0")</strong> phiếu nhập kho đang chờ xác nhận,
+            chưa được tính vào tồn kho.
+        </span>
+        <a asp-controller="StockReceipts" asp-action="Index" asp-route-status="Pending"
+           class="btn btn-sm btn-outline-primary">@(canConfirm ? "Xem và xác nhận" : "Xem phiếu chờ xác nhận")</a>
+    </div>
+}
+
+<section class="card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Tìm kiếm</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+            <div class="col-12 col-lg-6">
+                <label for="searchTerm" class="form-label">Từ khóa</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
+                       class="form-control" placeholder="Mã sản phẩm, tên sách hoặc ISBN" />
+            </div>
+            <div class="col-12 col-lg-6 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Danh sách tồn kho</h2>
+        <span class="text-muted small">@Model.TotalProducts.ToString("N0") sản phẩm · @Model.TotalItems.ToString("N0") dòng tồn</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã sản phẩm</th>
+                    <th>Sản phẩm</th>
+                    <th class="text-end">Tồn hiện tại</th>
+                    <th>Đơn vị tính</th>
+                    <th class="text-nowrap">Cập nhật lần cuối</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-5">
+                            @(string.IsNullOrWhiteSpace(Model.SearchTerm)
+                                ? "Chưa có tồn kho. Tồn kho sẽ xuất hiện sau khi phiếu nhập kho được xác nhận."
+                                : "Không có sản phẩm tồn kho phù hợp với từ khóa.")
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap fw-semibold">@item.SKU</td>
+                            <td>
+                                @item.BookTitle
+                                @if (!item.IsActive)
+                                {
+                                    <span class="status-badge status-draft ms-1">Ngừng kinh doanh</span>
+                                }
+                            </td>
+                            <td class="text-end fw-semibold @(item.QuantityOnHand == 0 ? "text-danger" : "")">
+                                @item.QuantityOnHand.ToString("N0")
+                            </td>
+                            <td>@item.Unit</td>
+                            <td class="text-nowrap text-muted">@item.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (ViewData["Pagination"] is PaginationViewModel pagination)
+    {
+        <div class="card-body border-top">
+            @await Html.PartialAsync("_Pagination", pagination)
+        </div>
+    }
+</section>

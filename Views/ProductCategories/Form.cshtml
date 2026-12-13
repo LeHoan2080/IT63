@@ -1,0 +1,65 @@
+@model ProductCategoryFormViewModel
+
+@{
+    var isEdit = Model.ProductCategoryId.HasValue;
+    ViewData["Title"] = isEdit ? "Sửa ngành hàng" : "Thêm ngành hàng";
+}
+
+<div class="mb-4">
+    <div class="text-muted small mb-1">Danh mục / Ngành hàng</div>
+    <h1 class="page-title mb-1">@ViewData["Title"]</h1>
+    <p class="text-muted mb-0">Mã ngành hàng là duy nhất và được lưu dạng chữ in hoa.</p>
+</div>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.ProductCategoryId" method="post" class="card">
+    @Html.AntiForgeryToken()
+    @if (isEdit)
+    {
+        <input asp-for="ProductCategoryId" type="hidden" />
+    }
+    <div class="card-header">
+        <h2 class="h6 mb-0">Thông tin ngành hàng</h2>
+    </div>
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="CategoryCode" class="form-label"></label>
+                <input asp-for="CategoryCode" class="form-control text-uppercase" maxlength="30" placeholder="VD: VH, VH-TT" />
+                <span asp-validation-for="CategoryCode" class="text-danger"></span>
+            </div>
+            <div class="col-md-8">
+                <label asp-for="CategoryName" class="form-label"></label>
+                <input asp-for="CategoryName" class="form-control" maxlength="150" placeholder="VD: Văn học" />
+                <span asp-validation-for="CategoryName" class="text-danger"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="ParentCategoryId" class="form-label"></label>
+                <select asp-for="ParentCategoryId" asp-items="Model.ParentOptions" class="form-select" data-searchable data-detail-url="@Url.Action("Details", "ProductCategories")">
+                    <option value="">— Không có (ngành hàng gốc) —</option>
+                </select>
+                <span asp-validation-for="ParentCategoryId" class="text-danger"></span>
+                @if (isEdit)
+                {
+                    <div class="form-text">Không thể chọn chính ngành hàng này hoặc ngành hàng con của nó.</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end gap-2">
+        @if (isEdit)
+        {
+            <a asp-action="Details" asp-route-id="@Model.ProductCategoryId" class="btn btn-outline-secondary">Hủy</a>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        }
+        <button type="submit" class="btn btn-primary">Lưu ngành hàng</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

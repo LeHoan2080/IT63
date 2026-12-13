@@ -162,6 +162,15 @@ a:hover {
   font-weight: 600;
 }
 
+/* Mục con nằm dưới một menu cha (VD: Kho dưới Sách). */
+.sidebar-sublink {
+  min-height: 34px;
+  margin-left: 18px;
+  padding-left: 12px;
+  border-left: 1px solid #dee2e6;
+  border-radius: 0 5px 5px 0;
+}
+
 .sidebar-icon {
   display: inline-grid;
   width: 20px;
@@ -752,4 +761,1126 @@ a:hover {
   .auth-card {
     padding: 25px 20px;
   }
+}
+
+/* Smart button: nút thống kê dẫn tới danh sách liên quan (VD: sản phẩm của ngành hàng). */
+.smart-button-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.smart-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+  padding: 10px 16px;
+  border-left: 1px solid var(--app-border);
+  color: var(--app-text);
+  text-decoration: none;
+}
+
+.smart-button:hover,
+.smart-button:focus-visible {
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
+.smart-button-icon {
+  font-size: 22px;
+  color: var(--app-primary);
+}
+
+.smart-button-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.smart-button-text strong {
+  font-size: 16px;
+}
+
+.smart-button-text span {
+  font-size: 12px;
+  color: var(--app-muted);
+}
+
+/* Ô chọn có tìm kiếm (many2one) — wwwroot/js/searchable-select.js */
+.m2o {
+  position: relative;
+}
+
+.m2o-native {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.m2o-input {
+  cursor: text;
+}
+
+.m2o:has(.input-validation-error) .m2o-input {
+  border-color: var(--app-danger);
+}
+
+.m2o-panel {
+  position: fixed;
+  z-index: 1080;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px 0;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.12);
+}
+
+.m2o-option {
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.m2o-option.active {
+  background: var(--app-primary-soft);
+}
+
+.m2o-option.selected {
+  color: var(--app-primary);
+  font-weight: 600;
+}
+
+.m2o-option-empty,
+.m2o-empty {
+  color: var(--app-muted);
+}
+
+.m2o-empty {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+/* Nút "Thêm dòng" nằm ngay dưới bảng dòng sản phẩm */
+.add-line-row {
+  padding: 0.75rem 0 0.25rem;
+  border-top: 1px solid var(--app-border);
+}
+
+/* Thanh trạng thái nằm ngang ở góc phải phía trên màn hình chứng từ */
+.page-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.page-actions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.statusbar {
+  display: flex;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius);
+  background: var(--app-surface);
+}
+
+.statusbar-step {
+  position: relative;
+  padding: 6px 14px 6px 22px;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
+  margin-left: -8px;
+}
+
+.statusbar-step:first-child {
+  padding-left: 14px;
+  margin-left: 0;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+}
+
+.statusbar-step.done {
+  color: var(--app-primary);
+  background: var(--app-primary-soft);
+}
+
+.statusbar-step.current {
+  color: #fff;
+  background: var(--app-primary);
+}
+
+.statusbar-step.current.exception {
+  background: var(--app-danger);
+}
+
+@media (max-width: 767.98px) {
+  .page-heading:has(.page-actions) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .page-actions {
+    align-items: flex-start;
+  }
+
+  .page-actions-buttons {
+    justify-content: flex-start;
+  }
+}
+
+/* Nút ↗ mở thông tin bản ghi đang chọn trong ô many2one */
+.m2o-has-link .m2o-input {
+  padding-right: 3.75rem;
+}
+
+.m2o-link {
+  position: absolute;
+  top: 50%;
+  right: 2.1rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 4px;
+  color: var(--app-primary);
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.m2o-link:hover,
+.m2o-link:focus-visible {
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
+.m2o-link[hidden] {
+  display: none;
+}
+
+/* Thanh trạng thái nằm trong header của khung thông tin chứng từ */
+.panel-heading:has(> .statusbar) {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.panel-heading > .statusbar,
+.card-header > .statusbar {
+  margin-left: auto;
+}
+
+/* =====================================================================
+   Tinh chỉnh giao diện (UI refresh) — giữ nguyên bảng màu hiện tại.
+   Chỉ bổ sung token phụ (bóng, viền nhạt, chữ phụ) cùng tông màu,
+   tăng cỡ chữ tối thiểu, khoảng cách theo lưới 4px, trạng thái focus rõ ràng.
+   ===================================================================== */
+:root {
+  --app-border-subtle: #e9ebee;
+  --app-surface-muted: #f8f9fa;
+  --app-text-secondary: #495057;
+  --app-radius-lg: 10px;
+  --app-shadow-xs: 0 1px 2px rgb(16 24 40 / 5%);
+  --app-shadow-sm: 0 1px 3px rgb(16 24 40 / 7%), 0 1px 2px rgb(16 24 40 / 4%);
+  --app-shadow-md: 0 8px 24px rgb(16 24 40 / 8%);
+  --app-focus-ring: 0 0 0 3px rgb(31 102 92 / 22%);
+  --app-transition: 150ms ease;
+}
+
+body {
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Số liệu, tiền tệ thẳng cột */
+.table,
+.app-table,
+.metric-value,
+.order-total,
+.text-end {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Truy cập bằng bàn phím ---------- */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2000;
+  padding: 8px 14px;
+  border-radius: var(--app-radius);
+  background: var(--app-primary);
+  color: #fff;
+  font-weight: 600;
+  transform: translateY(-150%);
+  transition: transform var(--app-transition);
+}
+
+.skip-link:focus {
+  color: #fff;
+  transform: translateY(0);
+}
+
+#main-content:focus {
+  outline: none;
+}
+
+a:focus-visible,
+.btn:focus-visible,
+.sidebar-link:focus-visible,
+.smart-button:focus-visible,
+.m2o-link:focus-visible,
+.page-link:focus-visible {
+  outline: none;
+  box-shadow: var(--app-focus-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Sidebar ---------- */
+.app-sidebar {
+  padding: 20px 14px 14px;
+  border-right-color: var(--app-border-subtle);
+}
+
+.brand-mark {
+  border-radius: 10px;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 12%);
+}
+
+.brand-lockup small {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.sidebar-section-label {
+  margin: 22px 12px 8px;
+  color: #868e96;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.sidebar-link {
+  min-height: 40px;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--app-text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color var(--app-transition), color var(--app-transition);
+}
+
+.sidebar-link.active {
+  position: relative;
+  font-weight: 600;
+}
+
+.sidebar-link.active:not(.sidebar-sublink) {
+  box-shadow: inset 3px 0 0 var(--app-primary);
+}
+
+.sidebar-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+
+.sidebar-link.active .sidebar-icon,
+.sidebar-link:hover .sidebar-icon {
+  opacity: 1;
+}
+
+.sidebar-sublink {
+  min-height: 36px;
+  margin-left: 21px;
+  padding-left: 14px;
+  border-left: 1px solid var(--app-border-subtle);
+  box-shadow: none;
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+}
+
+.account-info strong {
+  font-size: 13px;
+}
+
+.account-info small {
+  font-size: 11px;
+}
+
+.account-settings {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.account-settings:hover {
+  background: var(--app-primary-soft);
+  color: var(--app-primary);
+}
+
+/* ---------- Topbar & nội dung ---------- */
+.app-topbar {
+  min-height: 56px;
+  border-bottom-color: var(--app-border-subtle);
+}
+
+.topbar-context {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.topbar-context-label,
+.topbar-user {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.app-content {
+  padding: 28px 32px 40px;
+}
+
+.app-footer {
+  font-size: 12px;
+}
+
+.app-alert {
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-xs);
+}
+
+/* ---------- Tiêu đề trang ---------- */
+.page-heading {
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.eyebrow a {
+  color: var(--app-muted);
+  text-decoration: none;
+}
+
+.eyebrow a:hover {
+  color: var(--app-primary);
+  text-decoration: underline;
+}
+
+.page-title {
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.page-subtitle {
+  max-width: 72ch;
+}
+
+/* ---------- Khung (panel / card) ---------- */
+.app-panel,
+.metric-card,
+.card {
+  border-color: var(--app-border-subtle);
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-sm) !important;
+}
+
+.app-panel {
+  padding: 20px 22px;
+}
+
+.card > .card-header:first-child {
+  border-radius: var(--app-radius-lg) var(--app-radius-lg) 0 0;
+}
+
+.card-header {
+  padding: 14px 20px;
+  border-bottom-color: var(--app-border-subtle);
+}
+
+.card-header .h6,
+.card-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.card-body {
+  padding: 20px;
+}
+
+.panel-heading {
+  margin-bottom: 18px;
+}
+
+.panel-title {
+  font-size: 16px;
+}
+
+.panel-caption {
+  font-size: 13px;
+}
+
+.detail-label {
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+dl.row > dt {
+  color: var(--app-muted);
+  font-weight: 500;
+}
+
+dl.row > dt,
+dl.row > dd {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.note-content {
+  border-radius: 0 var(--app-radius) var(--app-radius) 0;
+}
+
+/* ---------- Thẻ số liệu tổng quan ---------- */
+.metric-card {
+  padding: 20px 22px;
+}
+
+.metric-label {
+  font-size: 13px;
+}
+
+.metric-value {
+  font-size: 28px;
+}
+
+.metric-footnote {
+  font-size: 12px;
+}
+
+/* ---------- Bảng ---------- */
+.table {
+  --bs-table-hover-bg: #f3f7f6;
+  margin-bottom: 0;
+}
+
+.table > :not(caption) > * > * {
+  padding: 12px 14px;
+  border-bottom-color: var(--app-border-subtle);
+}
+
+.table thead th,
+.app-table thead th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  background: var(--app-surface-muted);
+  color: #5f666d;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.app-table {
+  font-size: 14px;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table tfoot td,
+.table tfoot th {
+  background: var(--app-surface-muted);
+  border-top: 1px solid var(--app-border);
+}
+
+.table td .btn-sm {
+  padding: 4px 12px;
+}
+
+.card > .table-responsive:last-child,
+.app-panel > .table-responsive:last-child {
+  border-radius: 0 0 var(--app-radius-lg) var(--app-radius-lg);
+}
+
+/* ---------- Nhãn trạng thái ---------- */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.status-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.badge {
+  padding: 0.4em 0.7em;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* ---------- Nút ---------- */
+.btn {
+  --bs-btn-padding-y: 0.5rem;
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-font-weight: 500;
+  --bs-btn-border-radius: 8px;
+  transition: color var(--app-transition), background-color var(--app-transition),
+    border-color var(--app-transition), box-shadow var(--app-transition);
+}
+
+.btn-sm {
+  --bs-btn-padding-y: 0.3rem;
+  --bs-btn-padding-x: 0.75rem;
+  --bs-btn-border-radius: 6px;
+  --bs-btn-font-size: 0.93rem;
+}
+
+.btn-primary {
+  box-shadow: var(--app-shadow-xs);
+}
+
+.btn:disabled,
+.btn.disabled {
+  cursor: not-allowed;
+}
+
+/* ---------- Form ---------- */
+.form-label {
+  margin-bottom: 6px;
+  color: var(--app-text-secondary);
+  font-weight: 500;
+}
+
+.form-control,
+.form-select {
+  min-height: 40px;
+  border-color: var(--app-border);
+  border-radius: 8px;
+  transition: border-color var(--app-transition), box-shadow var(--app-transition);
+}
+
+.form-control-sm,
+.form-select-sm {
+  min-height: 32px;
+  border-radius: 6px;
+}
+
+.form-control:hover:not(:focus):not(:disabled),
+.form-select:hover:not(:focus):not(:disabled) {
+  border-color: #b8bdc2;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--app-primary);
+  box-shadow: var(--app-focus-ring);
+}
+
+.form-check-input:checked {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+}
+
+.form-text {
+  font-size: 12px;
+}
+
+.text-danger.field-validation-error,
+span.text-danger {
+  font-size: 12px;
+}
+
+/* ---------- Phân trang ---------- */
+.pagination {
+  --bs-pagination-color: var(--app-text-secondary);
+  --bs-pagination-hover-color: var(--app-primary);
+  --bs-pagination-hover-bg: var(--app-primary-soft);
+  --bs-pagination-active-bg: var(--app-primary);
+  --bs-pagination-active-border-color: var(--app-primary);
+  --bs-pagination-focus-box-shadow: var(--app-focus-ring);
+  gap: 4px;
+}
+
+.pagination .page-link {
+  border-radius: 6px !important;
+}
+
+/* ---------- Modal ---------- */
+.modal-content {
+  border: 0;
+  border-radius: var(--app-radius-lg);
+  box-shadow: var(--app-shadow-md);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--app-border-subtle);
+}
+
+/* ---------- Lịch sử hoạt động ---------- */
+.activity-title {
+  font-size: 13px;
+}
+
+.activity-meta,
+.activity-reason {
+  font-size: 12px;
+}
+
+/* ---------- Thanh trạng thái ---------- */
+.statusbar {
+  border-color: var(--app-border-subtle);
+  border-radius: 8px;
+  box-shadow: var(--app-shadow-xs);
+}
+
+.statusbar-step {
+  padding: 7px 16px 7px 24px;
+  font-size: 13px;
+}
+
+.statusbar-step:first-child {
+  padding-left: 16px;
+}
+
+/* ---------- Smart button, ô chọn many2one ---------- */
+.smart-button {
+  transition: background-color var(--app-transition), color var(--app-transition);
+}
+
+.m2o-panel {
+  border-color: var(--app-border-subtle);
+  border-radius: 8px;
+  box-shadow: var(--app-shadow-md);
+}
+
+.m2o-option {
+  margin: 0 4px;
+  border-radius: 6px;
+}
+
+/* ---------- Đăng nhập ---------- */
+.auth-card {
+  border-color: var(--app-border-subtle);
+  border-radius: 14px;
+  box-shadow: var(--app-shadow-md);
+}
+
+@media (max-width: 991.98px) {
+  .app-content {
+    padding: 22px 18px 32px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .app-content {
+    padding: 18px 12px 28px;
+  }
+
+  .page-title {
+    font-size: 22px;
+  }
+
+  .app-panel,
+  .card-body {
+    padding: 16px;
+  }
+}
+
+/* Sidebar gọn hơn để không phải cuộn ở màn hình laptop */
+.sidebar-nav {
+  padding: 12px 0;
+  scrollbar-width: thin;
+}
+
+.sidebar-section-label {
+  margin: 16px 12px 6px;
+}
+
+.sidebar-link {
+  min-height: 36px;
+  margin: 1px 0;
+  padding: 7px 12px;
+}
+
+.sidebar-sublink {
+  min-height: 34px;
+}
+
+/* Nút viền vàng: dùng màu cảnh báo của app để chữ đủ tương phản (≥ 4.5:1) */
+.btn-outline-warning {
+  --bs-btn-color: var(--app-warning);
+  --bs-btn-border-color: #d9a441;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--app-warning);
+  --bs-btn-hover-border-color: var(--app-warning);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #9a6518;
+  --bs-btn-active-border-color: #9a6518;
+}
+
+/* Thanh trạng thái co lại (cuộn ngang bên trong) thay vì làm tràn trang trên màn hình hẹp */
+.statusbar {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.app-main {
+  min-width: 0;
+}
+
+/* =====================================================================
+   Biểu đồ cột doanh thu (trang Tổng quan) — vẽ bằng HTML/CSS phía server.
+   Một chuỗi số liệu: một màu (xanh chủ đạo), không chú giải; lưới/trục nhạt;
+   tooltip khi di chuột hoặc focus bằng bàn phím; bảng số liệu đi kèm.
+   ===================================================================== */
+.revenue-chart-total {
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.revenue-chart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-bottom: 20px;
+  padding: 12px;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 8px;
+  background: var(--app-surface-muted);
+}
+
+.revenue-chart-filters .form-label {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.filter-field {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.filter-field-wide {
+  flex: 2 1 200px;
+}
+
+.filter-field-narrow {
+  flex: 0 1 100px;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.column-chart {
+  --axis-width: 56px;
+  --plot-height: 280px;
+  margin: 0;
+}
+
+.column-chart-plot {
+  display: flex;
+  height: var(--plot-height);
+  padding-top: 22px; /* chỗ cho nhãn giá trị phía trên cột cao nhất */
+}
+
+.column-chart-axis {
+  position: relative;
+  flex: 0 0 var(--axis-width);
+}
+
+.column-chart-tick {
+  position: absolute;
+  right: 8px;
+  transform: translateY(50%);
+  color: var(--app-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.column-chart-area {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.column-chart-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed #e3e6e9;
+}
+
+.column-chart-grid.is-zero {
+  border-top: 1px solid #adb5bd;
+}
+
+.column-chart-bars,
+.column-chart-labels {
+  display: flex;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.column-chart-bars {
+  position: absolute;
+  inset: 0;
+}
+
+.column-chart-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.column-chart-hit {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.column-chart-hit:hover,
+.column-chart-hit:focus-visible {
+  background: rgb(31 102 92 / 5%);
+}
+
+.column-chart-bar {
+  position: absolute;
+  left: 50%;
+  width: min(64%, 48px);
+  min-height: 2px;
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: var(--app-primary);
+  transition: background-color var(--app-transition);
+}
+
+.column-chart-bar.is-negative {
+  border-radius: 0 0 4px 4px;
+  background: var(--app-danger);
+}
+
+.column-chart-hit:hover .column-chart-bar,
+.column-chart-hit:focus-visible .column-chart-bar {
+  background: var(--app-primary-hover);
+}
+
+.column-chart-hit:hover .column-chart-bar.is-negative,
+.column-chart-hit:focus-visible .column-chart-bar.is-negative {
+  background: #b02a37;
+}
+
+.column-chart-value {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 4px;
+  transform: translateX(-50%);
+  color: var(--app-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.column-chart-bar.is-negative .column-chart-value {
+  top: 100%;
+  bottom: auto;
+  margin: 4px 0 0;
+}
+
+.column-chart-tooltip {
+  position: absolute;
+  bottom: calc(100% - 14px);
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: 240px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-border-subtle);
+  border-radius: 8px;
+  background: var(--app-surface);
+  box-shadow: var(--app-shadow-md);
+  color: var(--app-text);
+  font-size: 12px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--app-transition), transform var(--app-transition);
+}
+
+.column-chart-slot:first-child .column-chart-tooltip {
+  left: 0;
+  transform: translate(0, 4px);
+}
+
+.column-chart-slot:last-child .column-chart-tooltip {
+  left: auto;
+  right: 0;
+  transform: translate(0, 4px);
+}
+
+.column-chart-hit:hover .column-chart-tooltip,
+.column-chart-hit:focus-visible .column-chart-tooltip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.column-chart-slot:first-child .column-chart-hit:hover .column-chart-tooltip,
+.column-chart-slot:first-child .column-chart-hit:focus-visible .column-chart-tooltip,
+.column-chart-slot:last-child .column-chart-hit:hover .column-chart-tooltip,
+.column-chart-slot:last-child .column-chart-hit:focus-visible .column-chart-tooltip {
+  transform: translate(0, 0);
+}
+
+.column-chart-labels {
+  margin-top: 8px;
+  padding-left: var(--axis-width);
+}
+
+.column-chart-labels li {
+  display: -webkit-box;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 2px;
+  color: var(--app-text-secondary);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  word-break: break-word;
+}
+
+.column-chart-caption {
+  margin-top: 12px;
+  color: var(--app-muted);
+  font-size: 12px;
+}
+
+.column-chart-table {
+  margin-top: 12px;
+}
+
+.column-chart-table summary {
+  display: inline-block;
+  color: var(--app-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.column-chart-table[open] summary {
+  margin-bottom: 10px;
+}
+
+@media (max-width: 575.98px) {
+  .column-chart {
+    --axis-width: 46px;
+    --plot-height: 220px;
+  }
+
+  .column-chart-value {
+    display: none;
+  }
+
+  .column-chart-labels li {
+    font-size: 11px;
+  }
+}
+
+/* Tổng tiền trên biểu mẫu đơn bán: trước thuế / tiền thuế / sau thuế */
+.order-total + .order-total {
+  margin-top: 6px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.order-total:not(.order-total-grand) strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.order-total-grand strong {
+  color: var(--app-primary);
+  font-size: 22px;
+}
+
+.tax-select {
+  min-width: 150px;
 }

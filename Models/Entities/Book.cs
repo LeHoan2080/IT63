@@ -20,9 +20,15 @@ public class Book
     [Display(Name = "Tên sách")]
     public string BookTitle { get; set; } = string.Empty;
 
+    // Cột cũ (thể loại dạng chữ), giữ lại để tương thích; ứng dụng dùng ProductCategoryId.
     [StringLength(150)]
     [Display(Name = "Thể loại")]
     public string? CategoryName { get; set; }
+
+    [Display(Name = "Ngành hàng")]
+    public long? ProductCategoryId { get; set; }
+
+    public ProductCategory? ProductCategory { get; set; }
 
     [Range(0, 999999999999999999)]
     [Column(TypeName = "decimal(18,0)")]

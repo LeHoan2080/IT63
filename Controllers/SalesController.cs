@@ -1,6 +1,8 @@
 
 using BookSalesCore.Data;
 using BookSalesCore.Models.Entities;
+using BookSalesCore.Services;
+using BookSalesCore.Services.Inventory;
 using BookSalesCore.Services.Reports;
 using BookSalesCore.ViewModels.Sales;
 using BookSalesCore.ViewModels.Shared;
@@ -20,15 +22,24 @@ public class SalesController : Controller
     private readonly ApplicationDbContext _context;
     private readonly IReportsPdfService _reportsPdfService;
     private readonly ILogger<SalesController> _logger;
+    private readonly StockIssueService _stockIssueService;
+    private readonly AppSettingsService _appSettings;
+    private readonly InventoryService _inventoryService;
 
     public SalesController(
         ApplicationDbContext context,
         IReportsPdfService reportsPdfService,
-        ILogger<SalesController> logger)
+        ILogger<SalesController> logger,
+        StockIssueService stockIssueService,
+        AppSettingsService appSettings,
+        InventoryService inventoryService)
     {
         _context = context;
         _reportsPdfService = reportsPdfService;
         _logger = logger;
+        _stockIssueService = stockIssueService;
+        _appSettings = appSettings;
+        _inventoryService = inventoryService;
     }
 
     // Danh sách chứng từ bán hàng
@@ -49,6 +60,7 @@ public class SalesController : Controller
         page = Math.Max(page, 1);
 
         var query = _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .AsNoTracking()
             .Include(x => x.Customer)
             .AsQueryable();
@@ -204,6 +216,7 @@ public class SalesController : Controller
         }
 
         var query = _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .AsNoTracking()
             .Include(order => order.Customer)
             .AsQueryable();
@@ -317,7 +330,8 @@ public class SalesController : Controller
         if (customerId.HasValue &&
             await _context.Customers.AnyAsync(customer =>
                 customer.CustomerId == customerId.Value &&
-                customer.IsActive))
+                customer.IsActive &&
+                customer.IsCustomer))
         {
             model.CustomerId = customerId.Value;
         }
@@ -381,7 +395,8 @@ public class SalesController : Controller
             .AsNoTracking()
             .FirstOrDefaultAsync(x =>
                 x.CustomerId == model.CustomerId &&
-                x.IsActive);
+                x.IsActive &&
+                x.IsCustomer);
 
         if (customer == null)
         {
@@ -394,15 +409,30 @@ public class SalesController : Controller
             return View(model);
         }
 
-        // Gộp các dòng trùng sách.
+        // Gộp các dòng trùng sách và cùng loại thuế.
         var requestedLines = validLines
-            .GroupBy(x => x.BookId!.Value)
+            .GroupBy(x => new { BookId = x.BookId!.Value, x.TaxRateId })
             .Select(group => new
             {
-                BookId = group.Key,
+                group.Key.BookId,
+                group.Key.TaxRateId,
                 Quantity = group.Sum(x => x.Quantity)
             })
             .ToList();
+
+        // Loại thuế phải còn đang sử dụng.
+        var taxRates = await LoadTaxRatesAsync(requestedLines.Select(x => x.TaxRateId));
+        if (requestedLines.Any(x => x.TaxRateId.HasValue &&
+                (!taxRates.TryGetValue(x.TaxRateId.Value, out var tax) || !tax.IsActive)))
+        {
+            ModelState.AddModelError(
+                nameof(model.Lines),
+                "Một hoặc nhiều loại thuế không tồn tại hoặc đã ngừng sử dụng.");
+
+            await PopulateCreateListsAsync(model);
+
+            return View(model);
+        }
 
         if (requestedLines.Any(x => x.Quantity > 100000))
         {
@@ -438,8 +468,10 @@ public class SalesController : Controller
         }
 
         var calculatedTotal = requestedLines.Sum(line =>
-            books.Single(book => book.BookId == line.BookId).SalePrice *
-            line.Quantity);
+        {
+            var lineTotal = books.Single(book => book.BookId == line.BookId).SalePrice * line.Quantity;
+            return lineTotal + SalesTax.Calculate(lineTotal, TaxPercent(taxRates, line.TaxRateId));
+        });
 
         if (calculatedTotal > MaximumVndAmount)
         {
@@ -484,6 +516,8 @@ public class SalesController : Controller
                 // Đơn giá luôn lấy từ database, không tin giá từ trình duyệt.
                 var unitPrice = book.SalePrice;
                 var lineTotal = unitPrice * requested.Quantity;
+                var tax = requested.TaxRateId.HasValue ? taxRates[requested.TaxRateId.Value] : null;
+                var taxAmount = SalesTax.Calculate(lineTotal, tax?.RatePercent ?? 0m);
 
                 order.Lines.Add(new SalesOrderLine
                 {
@@ -492,10 +526,15 @@ public class SalesController : Controller
                     BookTitleSnapshot = book.BookTitle,
                     Quantity = requested.Quantity,
                     UnitPrice = unitPrice,
-                    LineTotal = lineTotal
+                    LineTotal = lineTotal,
+                    TaxRateId = tax?.TaxRateId,
+                    TaxCodeSnapshot = tax?.TaxCode,
+                    TaxRatePercent = tax?.RatePercent ?? 0m,
+                    TaxAmount = taxAmount
                 });
 
                 order.TotalAmount += lineTotal;
+                order.TaxAmount += taxAmount;
             }
 
             _context.SalesOrders.Add(order);
@@ -549,7 +588,14 @@ public class SalesController : Controller
     // Xem chi tiết chứng từ
     public async Task<IActionResult> Details(long id)
     {
+        // Đơn trả hàng dùng chung bảng nhưng có màn hình riêng.
+        if (await _context.SalesOrders.AnyAsync(so => so.SalesOrderId == id && so.OrderType == SalesOrder.TypeReturn))
+        {
+            return RedirectToAction("Details", "SalesReturns", new { id });
+        }
+
         var query = _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .AsNoTracking()
             .Include(x => x.Customer)
             .Include(x => x.Lines)
@@ -589,7 +635,30 @@ public class SalesController : Controller
         ViewData["CanConfirmOrder"] = CanConfirmOrder(
             order,
             User.FindFirstValue(ClaimTypes.NameIdentifier));
-        ViewData["CanCancelOrder"] = CanCancelOrder(
+        ViewData["CanResetToDraft"] = order.Status == "Cancelled" && CanResetToDraft(
+            order,
+            User.FindFirstValue(ClaimTypes.NameIdentifier));
+        var returnOrders = await _context.SalesOrders
+            .AsNoTracking()
+            .Where(so => so.OriginalSalesOrderId == order.SalesOrderId && so.OrderType == SalesOrder.TypeReturn)
+            .OrderBy(so => so.SalesOrderId)
+            .Select(so => new SalesOrderReturnSummaryViewModel
+            {
+                SalesReturnId = so.SalesOrderId,
+                OrderNumber = so.OrderNumber,
+                Status = so.Status,
+                ReturnReason = so.ReturnReason,
+                TotalAmount = so.TotalAfterTax
+            })
+            .ToListAsync();
+        var hasActiveReturns = returnOrders.Any(r => r.Status != "Cancelled");
+        ViewData["ReturnOrders"] = returnOrders;
+        // Trả hàng: đơn bán đã xác nhận; người được quản lý đơn (người tạo / quản lý / quản trị).
+        ViewData["CanCreateReturn"] = order.Status == "Confirmed" &&
+            (User.IsInRole("Administrator") || User.IsInRole("SalesManager") ||
+             order.CreatedByUserId == User.FindFirstValue(ClaimTypes.NameIdentifier));
+        // Đơn đã có đơn trả (chưa hủy) thì không hủy đơn gốc, tránh hoàn kho hai lần.
+        ViewData["CanCancelOrder"] = !hasActiveReturns && CanCancelOrder(
             order,
             User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty);
         ViewData["LocalOrderDate"] = TimeZoneInfo.ConvertTimeFromUtc(
@@ -600,6 +669,18 @@ public class SalesController : Controller
             .Select(user => user.UserName)
             .FirstOrDefaultAsync()
             ?? "Tài khoản không còn hoạt động";
+
+        var stockIssue = await _context.StockIssues
+            .AsNoTracking()
+            .Where(issue => issue.SalesOrderId == order.SalesOrderId)
+            .Select(issue => new { issue.StockIssueId, issue.IssueNumber, issue.Status })
+            .FirstOrDefaultAsync();
+        if (stockIssue is not null)
+        {
+            ViewData["StockIssueId"] = stockIssue.StockIssueId;
+            ViewData["StockIssueNumber"] = stockIssue.IssueNumber;
+            ViewData["StockIssueStatus"] = stockIssue.Status;
+        }
 
         if (order.Status == "Cancelled")
         {
@@ -681,7 +762,10 @@ public class SalesController : Controller
                     Quantity = line.Quantity,
                     ExistingLineId = line.SalesOrderLineId,
                     OriginalBookId = line.BookId,
-                    UnitPricePreview = line.UnitPrice
+                    UnitPricePreview = line.UnitPrice,
+                    TaxRateId = line.TaxRateId,
+                    OriginalTaxRateId = line.TaxRateId,
+                    TaxRatePreview = line.TaxRatePercent
                 })
                 .ToList()
         };
@@ -766,7 +850,7 @@ public class SalesController : Controller
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x =>
                     x.CustomerId == model.CustomerId.Value &&
-                    (x.IsActive || x.CustomerId == order.CustomerId))
+                    ((x.IsActive && x.IsCustomer) || x.CustomerId == order.CustomerId))
             : null;
 
         if (customer == null)
@@ -808,6 +892,18 @@ public class SalesController : Controller
                 "Chỉ có thể thêm sách đang kinh doanh vào chứng từ.");
         }
 
+        // Dòng giữ nguyên loại thuế cũ thì giữ % thuế đã lưu; dòng đổi/thêm mới phải chọn loại thuế đang sử dụng.
+        var taxRates = await LoadTaxRatesAsync(requestedLines.Select(x => x.TaxRateId));
+        if (requestedLines.Any(line =>
+                line.TaxRateId.HasValue &&
+                KeptExistingTax(line, existingLinesById) is null &&
+                (!taxRates.TryGetValue(line.TaxRateId.Value, out var tax) || !tax.IsActive)))
+        {
+            ModelState.AddModelError(
+                nameof(model.Lines),
+                "Một hoặc nhiều loại thuế không tồn tại hoặc đã ngừng sử dụng.");
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateEditListsAsync(model, order);
@@ -822,7 +918,10 @@ public class SalesController : Controller
                 : null;
             var unitPrice = existingLine?.UnitPrice ??
                 booksById[line.BookId!.Value].SalePrice;
-            return unitPrice * line.Quantity;
+            var lineTotal = unitPrice * line.Quantity;
+            var percent = KeptExistingTax(line, existingLinesById)?.TaxRatePercent
+                ?? TaxPercent(taxRates, line.TaxRateId);
+            return lineTotal + SalesTax.Calculate(lineTotal, percent);
         });
 
         if (calculatedTotal > MaximumVndAmount)
@@ -848,6 +947,7 @@ public class SalesController : Controller
         {
             var now = DateTime.UtcNow;
             decimal totalAmount = 0;
+            decimal totalTax = 0;
 
             // Cập nhật UpdatedAt để EF Core kiểm tra RowVersion khi lưu.
             if (order.CustomerId != customer!.CustomerId)
@@ -874,7 +974,16 @@ public class SalesController : Controller
                 var unitPrice = existingLine?.UnitPrice ?? book.SalePrice;
                 var lineTotal = unitPrice * requested.Quantity;
 
+                // Giữ % thuế đã lưu nếu dòng cũ không đổi loại thuế.
+                var keptTax = KeptExistingTax(requested, existingLinesById);
+                var tax = keptTax is null && requested.TaxRateId.HasValue
+                    ? taxRates[requested.TaxRateId.Value]
+                    : null;
+                var taxPercent = keptTax?.TaxRatePercent ?? tax?.RatePercent ?? 0m;
+                var taxAmount = SalesTax.Calculate(lineTotal, taxPercent);
+
                 totalAmount += lineTotal;
+                totalTax += taxAmount;
 
                 order.Lines.Add(new SalesOrderLine
                 {
@@ -884,11 +993,16 @@ public class SalesController : Controller
                         existingLine?.BookTitleSnapshot ?? book.BookTitle,
                     Quantity = requested.Quantity,
                     UnitPrice = unitPrice,
-                    LineTotal = lineTotal
+                    LineTotal = lineTotal,
+                    TaxRateId = requested.TaxRateId,
+                    TaxCodeSnapshot = keptTax?.TaxCodeSnapshot ?? tax?.TaxCode,
+                    TaxRatePercent = taxPercent,
+                    TaxAmount = taxAmount
                 });
             }
 
             order.TotalAmount = totalAmount;
+            order.TaxAmount = totalTax;
 
             _context.AuditLogs.Add(new AuditLog
             {
@@ -943,6 +1057,7 @@ public class SalesController : Controller
     private async Task<SalesOrder?> GetEditableDraftAsync(long id)
     {
         var query = _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .Include(x => x.Lines)
             .AsQueryable();
 
@@ -974,7 +1089,7 @@ public class SalesController : Controller
         model.Customers = await _context.Customers
             .AsNoTracking()
             .Where(x =>
-                x.IsActive || x.CustomerId == order.CustomerId)
+                (x.IsActive && x.IsCustomer) || x.CustomerId == order.CustomerId)
             .OrderBy(x => x.CustomerName)
             .Select(x => new SelectListItem
             {
@@ -1013,6 +1128,9 @@ public class SalesController : Controller
             .Where(book => book.IsActive || currentBookIds.Contains(book.BookId))
             .ToDictionaryAsync(book => book.BookId, book => book.SalePrice);
 
+        (model.TaxRates, model.DefaultTaxRateId) = await GetTaxOptionsAsync(
+            order.Lines.Where(l => l.TaxRateId.HasValue).Select(l => l.TaxRateId!.Value));
+
         if (model.Lines == null || model.Lines.Count == 0)
         {
             model.Lines = new List<SalesOrderLineInputViewModel>
@@ -1030,6 +1148,8 @@ public class SalesController : Controller
             {
                 line.UnitPricePreview = existingLine.UnitPrice;
                 line.OriginalBookId = existingLine.BookId;
+                line.OriginalTaxRateId = existingLine.TaxRateId;
+                line.TaxRatePreview = existingLine.TaxRatePercent;
             }
         }
 
@@ -1042,7 +1162,7 @@ public class SalesController : Controller
     {
         model.Customers = await _context.Customers
             .AsNoTracking()
-            .Where(x => x.IsActive)
+            .Where(x => x.IsActive && x.IsCustomer)
             .OrderBy(x => x.CustomerName)
             .Select(x => new SelectListItem
             {
@@ -1076,6 +1196,10 @@ public class SalesController : Controller
             .Where(book => book.IsActive)
             .ToDictionaryAsync(book => book.BookId, book => book.SalePrice);
 
+        model.BookAvailable = await _inventoryService.GetAvailableSalesQuantitiesAsync();
+        model.SalesUnit = InventoryService.DefaultSalesUnit;
+        (model.TaxRates, model.DefaultTaxRateId) = await GetTaxOptionsAsync([]);
+
         if (model.Lines == null || model.Lines.Count == 0)
         {
             model.Lines = new List<SalesOrderLineInputViewModel>
@@ -1083,8 +1207,66 @@ public class SalesController : Controller
                 new()
             };
         }
+
+        // Biểu mẫu mới (chưa chọn sách nào): dòng dùng loại thuế mặc định.
+        if (!model.Lines.Any(line => line.BookId.HasValue))
+        {
+            foreach (var line in model.Lines)
+            {
+                line.TaxRateId ??= model.DefaultTaxRateId;
+            }
+        }
     }
 
+
+    private async Task<Dictionary<long, TaxRate>> LoadTaxRatesAsync(IEnumerable<long?> ids)
+    {
+        var wanted = ids.Where(id => id.HasValue).Select(id => id!.Value).Distinct().ToList();
+        return await _context.TaxRates
+            .AsNoTracking()
+            .Where(t => wanted.Contains(t.TaxRateId))
+            .ToDictionaryAsync(t => t.TaxRateId);
+    }
+
+    private static decimal TaxPercent(IReadOnlyDictionary<long, TaxRate> taxRates, long? taxRateId) =>
+        taxRateId.HasValue && taxRates.TryGetValue(taxRateId.Value, out var tax) ? tax.RatePercent : 0m;
+
+    // Dòng cũ còn giữ nguyên loại thuế: trả về dòng cũ để dùng lại % thuế đã lưu.
+    private static SalesOrderLine? KeptExistingTax(
+        SalesOrderLineInputViewModel line,
+        IReadOnlyDictionary<long, SalesOrderLine> existingLinesById) =>
+        line.ExistingLineId.HasValue &&
+        existingLinesById.TryGetValue(line.ExistingLineId.Value, out var existing) &&
+        existing.TaxRateId == line.TaxRateId
+            ? existing
+            : null;
+
+    // Loại thuế hiển thị trên biểu mẫu: đang sử dụng, cộng các loại thuế mà đơn đang dùng.
+    private async Task<(List<SalesTaxOptionViewModel> Options, long? DefaultId)> GetTaxOptionsAsync(
+        IEnumerable<long> inUseIds)
+    {
+        var used = inUseIds.Distinct().ToList();
+        var options = await _context.TaxRates
+            .AsNoTracking()
+            .Where(t => t.IsActive || used.Contains(t.TaxRateId))
+            .OrderBy(t => t.RatePercent)
+            .ThenBy(t => t.TaxCode)
+            .Select(t => new SalesTaxOptionViewModel
+            {
+                TaxRateId = t.TaxRateId,
+                TaxCode = t.TaxCode,
+                TaxName = t.TaxName,
+                RatePercent = t.RatePercent,
+                IsActive = t.IsActive
+            })
+            .ToListAsync();
+        var defaultId = await _context.TaxRates
+            .AsNoTracking()
+            .Where(t => t.IsDefault && t.IsActive)
+            .Select(t => (long?)t.TaxRateId)
+            .FirstOrDefaultAsync();
+        return (options, defaultId);
+    }
 
     // Gửi báo giá: Draft -> Sent
     [HttpPost]
@@ -1097,6 +1279,7 @@ public class SalesController : Controller
             return Challenge();
 
         var order = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .FirstOrDefaultAsync(x => x.SalesOrderId == id);
 
         if (order == null)
@@ -1130,6 +1313,7 @@ public class SalesController : Controller
         try
         {
             var updated = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
                 .Where(x =>
                     x.SalesOrderId == id &&
                     x.Status == "Draft" &&
@@ -1195,6 +1379,7 @@ public class SalesController : Controller
             return Challenge();
 
         var order = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .FirstOrDefaultAsync(x => x.SalesOrderId == id);
 
         if (order == null)
@@ -1235,6 +1420,7 @@ public class SalesController : Controller
         try
         {
             var updated = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
                 .Where(x =>
                     x.SalesOrderId == id &&
                     x.Status == oldStatus &&
@@ -1250,6 +1436,7 @@ public class SalesController : Controller
                 await transaction.RollbackAsync();
 
                 var currentStatus = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
                     .AsNoTracking()
                     .Where(current => current.SalesOrderId == id)
                     .Select(current => current.Status)
@@ -1268,6 +1455,19 @@ public class SalesController : Controller
                 return RedirectToAction(nameof(Details), new { id });
             }
 
+            // Chặn xác nhận khi không đủ tồn kho khả dụng (đã trừ phần giữ cho phiếu xuất chờ hoàn thành).
+            var shortages = await _stockIssueService.CheckSalesOrderStockAsync(id);
+            if (shortages.Count > 0)
+            {
+                await transaction.RollbackAsync();
+
+                TempData["ErrorMessage"] =
+                    $"Không thể xác nhận chứng từ {order.OrderNumber} vì không đủ tồn kho: " +
+                    $"{string.Join("; ", shortages)}. Vui lòng nhập kho hoặc điều chỉnh số lượng.";
+
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
             _context.AuditLogs.Add(new AuditLog
             {
                 UserId = userId,
@@ -1280,10 +1480,41 @@ public class SalesController : Controller
             });
 
             await _context.SaveChangesAsync();
+
+            // Sinh phiếu xuất kho bán hàng; tự động hoàn thành nếu cấu hình đang bật.
+            var issue = await _stockIssueService.CreateForSalesOrderAsync(id, userId, now);
+            string issueMessage;
+
+            if (await _appSettings.GetAutoCompleteSalesIssueAsync())
+            {
+                var outcome = await _stockIssueService.CompleteAsync(
+                    issue.StockIssueId, userId, now, automatic: true);
+
+                // Đã kiểm tra đủ tồn ở trên và đang giữ khóa, nên trường hợp này không xảy ra;
+                // nếu có thì hủy toàn bộ thao tác xác nhận.
+                if (outcome.Result != CompleteStockIssueResult.Completed)
+                {
+                    await transaction.RollbackAsync();
+
+                    TempData["ErrorMessage"] =
+                        $"Không thể xác nhận chứng từ {order.OrderNumber} vì không đủ tồn kho: " +
+                        $"{string.Join("; ", outcome.ShortageMessages)}.";
+
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+
+                issueMessage = $" Đã xuất kho và hoàn thành phiếu {issue.IssueNumber}.";
+            }
+            else
+            {
+                issueMessage =
+                    $" Đã tạo phiếu xuất kho {issue.IssueNumber}, chờ quản lý bán hàng hoàn thành.";
+            }
+
             await transaction.CommitAsync();
 
             TempData["SuccessMessage"] =
-                $"Đã xác nhận chứng từ {order.OrderNumber}.";
+                $"Đã xác nhận chứng từ {order.OrderNumber}.{issueMessage}";
 
             return RedirectToAction(nameof(Details), new { id });
         }
@@ -1308,6 +1539,7 @@ public class SalesController : Controller
     public async Task<IActionResult> Cancel(long id)
     {
         var order = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.SalesOrderId == id);
 
@@ -1321,6 +1553,13 @@ public class SalesController : Controller
 
         if (!CanCancelOrder(order, userId))
             return Forbid();
+
+        if (await HasActiveReturnsAsync(order.SalesOrderId))
+        {
+            TempData["ErrorMessage"] =
+                "Đơn bán đã có đơn trả hàng nên không thể hủy. Hãy hủy các đơn trả chưa duyệt trước; đơn trả đã duyệt thì không hủy được đơn gốc.";
+            return RedirectToAction(nameof(Details), new { id = order.SalesOrderId });
+        }
 
         return View(new SalesOrderCancelViewModel
         {
@@ -1342,6 +1581,7 @@ public class SalesController : Controller
             return Challenge();
 
         var order = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
             .FirstOrDefaultAsync(x =>
                 x.SalesOrderId == model.SalesOrderId);
 
@@ -1350,6 +1590,13 @@ public class SalesController : Controller
 
         if (!CanCancelOrder(order, userId))
             return Forbid();
+
+        if (await HasActiveReturnsAsync(order.SalesOrderId))
+        {
+            TempData["ErrorMessage"] =
+                "Đơn bán đã có đơn trả hàng nên không thể hủy. Hãy hủy các đơn trả chưa duyệt trước; đơn trả đã duyệt thì không hủy được đơn gốc.";
+            return RedirectToAction(nameof(Details), new { id = order.SalesOrderId });
+        }
 
         model.OrderNumber = order.OrderNumber;
         model.Status = order.Status;
@@ -1377,6 +1624,7 @@ public class SalesController : Controller
         try
         {
             var updated = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
                 .Where(x =>
                     x.SalesOrderId == model.SalesOrderId &&
                     x.Status == oldStatus &&
@@ -1413,10 +1661,20 @@ public class SalesController : Controller
             });
 
             await _context.SaveChangesAsync();
+
+            // Đơn đã xác nhận có phiếu xuất kho: hủy phiếu (hoàn lại tồn nếu đã trừ).
+            string? issueMessage = null;
+            if (oldStatus == "Confirmed")
+            {
+                issueMessage = await _stockIssueService.CancelForSalesOrderAsync(
+                    order.SalesOrderId, userId, now, reason);
+            }
+
             await transaction.CommitAsync();
 
             TempData["SuccessMessage"] =
-                $"Đã hủy chứng từ {order.OrderNumber}.";
+                $"Đã hủy chứng từ {order.OrderNumber}." +
+                (issueMessage is null ? "" : $" {issueMessage}");
 
             return RedirectToAction(
                 nameof(Details),
@@ -1440,6 +1698,93 @@ public class SalesController : Controller
         }
     }
 
+    // Chuyển đơn đã hủy về bản nháp để sửa và xác nhận lại.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetToDraft(long id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+            return Challenge();
+
+        var order = await _context.SalesOrders
+            .Where(so => so.OrderType == SalesOrder.TypeSale)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.SalesOrderId == id);
+
+        if (order == null)
+            return NotFound();
+
+        if (!CanResetToDraft(order, userId))
+            return Forbid();
+
+        if (order.Status != "Cancelled")
+        {
+            TempData["ErrorMessage"] = "Chỉ chuyển về nháp được chứng từ đã hủy.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        var now = DateTime.UtcNow;
+        var oldVersion = order.RowVersion.ToArray();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
+        var updated = await _context.SalesOrders
+            .Where(x =>
+                x.SalesOrderId == id &&
+                x.OrderType == SalesOrder.TypeSale &&
+                x.Status == "Cancelled" &&
+                x.RowVersion == oldVersion)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.Status, "Draft")
+                .SetProperty(x => x.SentByUserId, (string?)null)
+                .SetProperty(x => x.SentAt, (DateTime?)null)
+                .SetProperty(x => x.ConfirmedByUserId, (string?)null)
+                .SetProperty(x => x.ConfirmedAt, (DateTime?)null)
+                .SetProperty(x => x.CancelledByUserId, (string?)null)
+                .SetProperty(x => x.CancelledAt, (DateTime?)null)
+                .SetProperty(x => x.CancellationReason, (string?)null)
+                .SetProperty(x => x.UpdatedAt, now));
+
+        if (updated != 1)
+        {
+            await transaction.RollbackAsync();
+            TempData["ErrorMessage"] = "Chứng từ đã thay đổi. Vui lòng tải lại trang.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            UserId = userId,
+            Action = "Reopened",
+            EntityName = "SalesOrder",
+            EntityId = order.OrderNumber,
+            OldValue = "Cancelled",
+            NewValue = "Draft",
+            Reason = string.IsNullOrWhiteSpace(order.CancellationReason)
+                ? "Chuyển chứng từ đã hủy về bản nháp"
+                : Truncate($"Chuyển về bản nháp. Lý do hủy trước đó: {order.CancellationReason}", 500),
+            CreatedAt = now
+        });
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        TempData["SuccessMessage"] =
+            $"Đã chuyển chứng từ {order.OrderNumber} về bản nháp. Bạn có thể sửa và xác nhận lại.";
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private static string Truncate(string value, int max) =>
+        value.Length <= max ? value : value[..(max - 1)] + "…";
+
+    // Quản lý / quản trị: mọi chứng từ; nhân viên: chứng từ do mình tạo.
+    private bool CanResetToDraft(SalesOrder order, string? userId) =>
+        User.IsInRole("Administrator") ||
+        User.IsInRole("SalesManager") ||
+        (User.IsInRole("SalesStaff") && !string.IsNullOrEmpty(userId) && order.CreatedByUserId == userId);
+
     private bool CanConfirmOrder(SalesOrder order, string? userId)
     {
         if (User.IsInRole("Administrator") || User.IsInRole("SalesManager"))
@@ -1451,6 +1796,12 @@ public class SalesController : Controller
                !string.IsNullOrEmpty(userId) &&
                order.CreatedByUserId == userId;
     }
+
+    private Task<bool> HasActiveReturnsAsync(long salesOrderId) =>
+        _context.SalesOrders.AnyAsync(so =>
+            so.OriginalSalesOrderId == salesOrderId &&
+            so.OrderType == SalesOrder.TypeReturn &&
+            so.Status != "Cancelled");
 
     private bool CanCancelOrder(SalesOrder order, string userId)
     {

@@ -35,12 +35,21 @@ public class BookConfiguration : IEntityTypeConfiguration<Book>
         builder.Property(x => x.CategoryName)
             .HasMaxLength(150);
 
+        builder.HasOne(x => x.ProductCategory)
+            .WithMany()
+            .HasForeignKey(x => x.ProductCategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(x => x.ProductCategoryId);
+
         builder.Property(x => x.SalePrice)
             .HasPrecision(18, 0)
             .IsRequired();
 
+        // Không dùng HasDefaultValue: với bool, EF sẽ bỏ qua giá trị false khi insert
+        // và để database lấy mặc định (1), khiến sách tạo mới "ngừng kinh doanh" vẫn bị lưu là đang kinh doanh.
+        // Mặc định chỉ khai báo trong script SQL.
         builder.Property(x => x.IsActive)
-            .HasDefaultValue(true)
             .IsRequired();
 
         builder.Property(x => x.CreatedAt)

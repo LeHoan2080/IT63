@@ -1,0 +1,258 @@
+@model RevenueChartViewModel
+@{
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
+    // Rút gọn số tiền cho trục và nhãn cột: 1,2 tỷ / 350 tr / 85 N.
+    string Compact(decimal value)
+    {
+        var abs = Math.Abs(value);
+        var sign = value < 0 ? "−" : "";
+        if (abs >= 1_000_000_000m) return sign + (abs / 1_000_000_000m).ToString("0.#", culture) + " tỷ";
+        if (abs >= 1_000_000m) return sign + (abs / 1_000_000m).ToString("0.#", culture) + " tr";
+        if (abs >= 1_000m) return sign + (abs / 1_000m).ToString("0.#", culture) + " N";
+        return sign + abs.ToString("N0", culture);
+    }
+
+    // Bước chia trục "đẹp": 1, 2, 2.5, 5 x 10^n, khoảng 4 vạch.
+    decimal NiceStep(decimal span)
+    {
+        if (span <= 0) return 1;
+        var raw = (double)span / 4;
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        var fraction = raw / magnitude;
+        var nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+        return (decimal)(nice * magnitude);
+    }
+
+    var items = Model.Items;
+    var maxValue = items.Count == 0 ? 0 : Math.Max(0, items.Max(i => i.Amount));
+    var minValue = items.Count == 0 ? 0 : Math.Min(0, items.Min(i => i.Amount));
+    var step = NiceStep(maxValue - minValue);
+    var axisMax = Math.Ceiling(maxValue / step) * step;
+    var axisMin = Math.Floor(minValue / step) * step;
+    if (axisMax == axisMin) axisMax = axisMin + step;
+    var range = axisMax - axisMin;
+    double Pct(decimal value) => (double)((value - axisMin) / range * 100m);
+    var zeroPct = Pct(0);
+    var ticks = new List<decimal>();
+    for (var t = axisMin; t <= axisMax; t += step) ticks.Add(t);
+
+    var showValueLabels = items.Count <= 10;
+    var detailController = Model.GroupBy switch
+    {
+        RevenueChartViewModel.ByCustomer => "Customers",
+        RevenueChartViewModel.ByBook => "Books",
+        _ => "ProductCategories"
+    };
+    var periodText = $"{Model.FromDate:dd/MM/yyyy} – {Model.ToDate:dd/MM/yyyy}";
+}
+
+<section class="app-panel h-100 revenue-chart-panel">
+    <div class="panel-heading flex-wrap gap-2">
+        <div>
+            <h2 class="panel-title" id="revenue-chart-title">Doanh thu thuần theo @Model.DimensionLabel</h2>
+            <p class="panel-caption">
+                @periodText@(Model.CategoryPath is null ? "" : $" · Ngành hàng: {Model.CategoryPath}") ·
+                sau thuế · đơn bán đã xác nhận trừ hàng trả đã duyệt
+            </p>
+        </div>
+        <div class="text-end">
+            <div class="detail-label mb-0">Tổng doanh thu thuần</div>
+            <div class="revenue-chart-total">@Model.Total.ToString("N0", culture) ₫</div>
+        </div>
+    </div>
+
+    <form method="get" asp-controller="Home" asp-action="Index" class="revenue-chart-filters">
+        <div class="filter-field">
+            <label for="groupBy" class="form-label">Xem theo</label>
+            <select id="groupBy" name="groupBy" class="form-select form-select-sm">
+                <option value="category" selected="@(Model.GroupBy == RevenueChartViewModel.ByCategory)">Ngành hàng</option>
+                <option value="customer" selected="@(Model.GroupBy == RevenueChartViewModel.ByCustomer)">Khách hàng</option>
+                <option value="book" selected="@(Model.GroupBy == RevenueChartViewModel.ByBook)">Sách</option>
+            </select>
+        </div>
+        <div class="filter-field filter-field-wide">
+            <label for="categoryId" class="form-label">Lọc ngành hàng</label>
+            <select id="categoryId" name="categoryId" class="form-select form-select-sm" data-searchable>
+                <option value="">Tất cả ngành hàng</option>
+                @foreach (var option in Model.CategoryOptions)
+                {
+                    <option value="@option.Value" selected="@(option.Value == Model.CategoryId?.ToString())">@option.Text</option>
+                }
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="chartFrom" class="form-label">Từ ngày</label>
+            <input id="chartFrom" name="chartFrom" type="date" class="form-control form-control-sm"
+                   value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="filter-field">
+            <label for="chartTo" class="form-label">Đến ngày</label>
+            <input id="chartTo" name="chartTo" type="date" class="form-control form-control-sm"
+                   value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="filter-field filter-field-narrow">
+            <label for="top" class="form-label">Hiển thị</label>
+            <select id="top" name="top" class="form-select form-select-sm">
+                @foreach (var n in new[] { 5, 10, 15 })
+                {
+                    <option value="@n" selected="@(Model.Top == n)">Top @n</option>
+                }
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-sm btn-primary">Xem</button>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary">Mặc định</a>
+        </div>
+    </form>
+
+    @if (items.Count == 0)
+    {
+        <div class="empty-state">
+            <p>Chưa có doanh thu trong khoảng thời gian và điều kiện đã chọn.</p>
+        </div>
+    }
+    else
+    {
+        <figure class="column-chart" role="group" aria-labelledby="revenue-chart-title">
+            <div class="column-chart-plot">
+                <div class="column-chart-axis" aria-hidden="true">
+                    @foreach (var tick in ticks)
+                    {
+                        <span class="column-chart-tick" style="bottom: @Pct(tick).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)%">@Compact(tick)</span>
+                    }
+                </div>
+                <div class="column-chart-area">
+                    @foreach (var tick in ticks)
+                    {
+                        <span class="column-chart-grid @(tick == 0 ? "is-zero" : "")" aria-hidden="true"
+                              style="bottom: @Pct(tick).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)%"></span>
+                    }
+                    <ol class="column-chart-bars">
+                        @for (var i = 0; i < items.Count; i++)
+                        {
+                            var item = items[i];
+                            var isNegative = item.Amount < 0;
+                            var bottom = isNegative ? Pct(item.Amount) : zeroPct;
+                            var height = Math.Abs(Pct(item.Amount) - zeroPct);
+                            var share = Model.Total > 0 ? item.Amount / Model.Total : 0;
+                            var inv = System.Globalization.CultureInfo.InvariantCulture;
+                            var tooltip = $"{item.Label}{(item.Code is null ? "" : $" ({item.Code})")}: {item.Amount.ToString("N0", culture)} ₫ · {item.Quantity.ToString("N0", culture)} cuốn";
+                            <li class="column-chart-slot">
+                                @if (item.Id.HasValue)
+                                {
+                                    <a class="column-chart-hit" asp-controller="@detailController" asp-action="Details" asp-route-id="@item.Id"
+                                       aria-label="@tooltip. Mở chi tiết">
+                                        <span class="column-chart-bar @(isNegative ? "is-negative" : "")"
+                                              style="bottom: @bottom.ToString("0.###", inv)%; height: @height.ToString("0.###", inv)%">
+                                            @if (showValueLabels)
+                                            {
+                                                <span class="column-chart-value">@Compact(item.Amount)</span>
+                                            }
+                                        </span>
+                                        <span class="column-chart-tooltip" role="tooltip">
+                                            <strong>@item.Label</strong>
+                                            @if (item.Code is not null)
+                                            {
+                                                <span class="text-muted">@item.Code</span>
+                                            }
+                                            <span>@item.Amount.ToString("N0", culture) ₫@(share > 0 ? $" · {share:P1}" : "")</span>
+                                            <span>@item.Quantity.ToString("N0", culture) cuốn</span>
+                                        </span>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="column-chart-hit" tabindex="0" aria-label="@tooltip">
+                                        <span class="column-chart-bar @(isNegative ? "is-negative" : "")"
+                                              style="bottom: @bottom.ToString("0.###", inv)%; height: @height.ToString("0.###", inv)%">
+                                            @if (showValueLabels)
+                                            {
+                                                <span class="column-chart-value">@Compact(item.Amount)</span>
+                                            }
+                                        </span>
+                                        <span class="column-chart-tooltip" role="tooltip">
+                                            <strong>@item.Label</strong>
+                                            <span>@item.Amount.ToString("N0", culture) ₫</span>
+                                            <span>@item.Quantity.ToString("N0", culture) cuốn</span>
+                                        </span>
+                                    </span>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </div>
+            </div>
+            <ol class="column-chart-labels" aria-hidden="true">
+                @foreach (var item in items)
+                {
+                    <li title="@item.Label">@(Model.GroupBy == RevenueChartViewModel.ByCategory ? item.Label.Split(" / ").Last() : item.Label)</li>
+                }
+            </ol>
+            <figcaption class="column-chart-caption">
+                Bấm vào cột để mở chi tiết @Model.DimensionLabel.
+                @if (Model.OtherCount > 0)
+                {
+                    <span>Còn @Model.OtherCount @Model.DimensionLabel khác: @Model.OtherAmount.ToString("N0", culture) ₫.</span>
+                }
+                @if (items.Any(i => i.Amount < 0))
+                {
+                    <span>Cột màu đỏ: giá trị trả hàng lớn hơn doanh số trong kỳ.</span>
+                }
+            </figcaption>
+        </figure>
+
+        <details class="column-chart-table">
+            <summary>Xem dạng bảng</summary>
+            <div class="table-responsive">
+                <table class="table app-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>@(Model.GroupBy switch { "customer" => "Khách hàng", "book" => "Sách", _ => "Ngành hàng" })</th>
+                            <th class="text-end">Số lượng thuần</th>
+                            <th class="text-end">Doanh thu thuần</th>
+                            <th class="text-end">Tỷ trọng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < items.Count; i++)
+                        {
+                            var item = items[i];
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td>
+                                    @if (item.Id.HasValue)
+                                    {
+                                        <a asp-controller="@detailController" asp-action="Details" asp-route-id="@item.Id">@item.Label</a>
+                                    }
+                                    else
+                                    {
+                                        @item.Label
+                                    }
+                                    @if (item.Code is not null)
+                                    {
+                                        <span class="text-muted small ms-1">@item.Code</span>
+                                    }
+                                </td>
+                                <td class="text-end">@item.Quantity.ToString("N0", culture)</td>
+                                <td class="text-end text-nowrap">@item.Amount.ToString("N0", culture) ₫</td>
+                                <td class="text-end">@(Model.Total > 0 ? (item.Amount / Model.Total).ToString("P1", culture) : "—")</td>
+                            </tr>
+                        }
+                        @if (Model.OtherCount > 0)
+                        {
+                            <tr class="text-muted">
+                                <td></td>
+                                <td>Khác (@Model.OtherCount)</td>
+                                <td></td>
+                                <td class="text-end text-nowrap">@Model.OtherAmount.ToString("N0", culture) ₫</td>
+                                <td class="text-end">@(Model.Total > 0 ? (Model.OtherAmount / Model.Total).ToString("P1", culture) : "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    }
+</section>

@@ -14,3 +14,13 @@ public class SalesOrderAuditEventViewModel
 
     public string ActorName { get; set; } = string.Empty;
 }
+
+// Đơn trả hàng của một đơn bán (hiển thị trên chi tiết đơn bán).
+public class SalesOrderReturnSummaryViewModel
+{
+    public long SalesReturnId { get; set; }
+    public string OrderNumber { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string? ReturnReason { get; set; }
+    public decimal TotalAmount { get; set; }
+}

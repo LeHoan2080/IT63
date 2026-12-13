@@ -1,0 +1,163 @@
+@model StockIssueDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Phiếu xuất kho {Model.IssueNumber}";
+    var isDraft = Model.Status == "Draft";
+    // Nháp hoặc Chờ hoàn thành: chưa trừ tồn kho.
+    var isOpen = Model.Status is "Draft" or "Pending";
+    var hasShortage = isOpen && Model.Lines.Any(l => l.Available < l.Quantity);
+    var reopenModal = new ReopenModalViewModel
+    {
+        Controller = "StockIssues",
+        Id = Model.StockIssueId,
+        DocumentNumber = Model.IssueNumber,
+        Warning = "Phiếu sẽ chuyển về trạng thái Nháp và số lượng đã xuất được cộng trả lại vào tồn kho. Điều chỉnh xong cần hoàn thành lại phiếu để trừ tồn kho."
+    };
+}
+
+<div class="page-heading align-items-start">
+    <div>
+        <div class="eyebrow">Kho / Xuất kho bán hàng / Chi tiết</div>
+        <h1 class="page-title mb-1">Phiếu xuất kho @Model.IssueNumber</h1>
+        <p class="text-muted mb-0">Tạo lúc @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")@(Model.CreatedBy is null ? "" : $" bởi {Model.CreatedBy}")</p>
+    </div>
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            @if (Model.CanEdit)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.StockIssueId" class="btn btn-outline-primary">Điều chỉnh</a>
+            }
+            @if (Model.CanComplete)
+            {
+                <form asp-action="Complete" asp-route-id="@Model.StockIssueId" method="post"
+                      onsubmit="return confirm('Hoàn thành phiếu @Model.IssueNumber? Số lượng trên phiếu sẽ được trừ khỏi tồn kho.');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary" disabled="@hasShortage">Hoàn thành xuất kho</button>
+                </form>
+            }
+            @if (Model.CanReopen)
+            {
+                <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reopenModal">Mở lại</button>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
+        </div>
+    </div>
+</div>
+
+@if (isDraft)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>Phiếu đã được mở lại để điều chỉnh</strong>, số lượng đã được cộng trả vào tồn kho (vẫn đang giữ cho đơn bán).
+        @if (Model.LastReopen is not null)
+        {
+            <span>Mở lại lúc @Model.LastReopen.ReopenedAt.ToString("dd/MM/yyyy HH:mm")@(Model.LastReopen.ReopenedBy is null ? "" : $" bởi {Model.LastReopen.ReopenedBy}")@(string.IsNullOrWhiteSpace(Model.LastReopen.Reason) ? "" : $". Lý do: {Model.LastReopen.Reason}").</span>
+        }
+    </div>
+}
+
+@if (hasShortage)
+{
+    <div class="alert alert-warning" role="status">
+        Tồn kho hiện không đủ cho một số sản phẩm (đánh dấu đỏ bên dưới). Cần nhập kho và xác nhận phiếu nhập trước khi hoàn thành phiếu xuất.
+    </div>
+}
+else if (isOpen && !Model.CanComplete)
+{
+    <div class="alert alert-info" role="status">
+        Phiếu đang chờ quản lý bán hàng hoàn thành. Tồn kho chỉ bị trừ sau khi phiếu được hoàn thành.
+    </div>
+}
+
+<section class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0">Thông tin xuất kho</h2>
+        <partial name="_StatusBar" model="DocumentStatus.IssueBar(Model.Status)" />
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Trạng thái</dt>
+            <dd class="col-sm-9">
+                @switch (Model.Status)
+                {
+                    case "Draft":
+                        <text>Nháp (đã mở lại), chưa trừ tồn kho</text>
+                        break;
+                    case "Pending":
+                        <text>Chờ hoàn thành, chưa trừ tồn kho</text>
+                        break;
+                    case "Completed":
+                        <text>Đã hoàn thành@(Model.CompletedAt.HasValue ? $" lúc {Model.CompletedAt.Value:dd/MM/yyyy HH:mm}" : "")@(Model.CompletedBy is null ? "" : $" bởi {Model.CompletedBy}"), đã trừ tồn kho</text>
+                        break;
+                    case "Cancelled":
+                        <text>Đã hủy@(Model.CancelledAt.HasValue ? $" lúc {Model.CancelledAt.Value:dd/MM/yyyy HH:mm}" : "")@(Model.CancelledBy is null ? "" : $" bởi {Model.CancelledBy}")@(string.IsNullOrWhiteSpace(Model.CancellationReason) ? "" : $". Lý do: {Model.CancellationReason}")</text>
+                        break;
+                }
+            </dd>
+            <dt class="col-sm-3">Ngày xuất kho</dt>
+            <dd class="col-sm-9">@Model.IssueDate.ToString("dd/MM/yyyy")</dd>
+            <dt class="col-sm-3">Đơn bán</dt>
+            <dd class="col-sm-9">
+                <a asp-controller="Sales" asp-action="Details" asp-route-id="@Model.SalesOrderId">@Model.OrderNumber</a>
+            </dd>
+            <dt class="col-sm-3">Đơn vị nhận</dt>
+            <dd class="col-sm-9"><a asp-controller="Customers" asp-action="Details" asp-route-id="@Model.CustomerId">@Model.CustomerName</a></dd>
+            <dt class="col-sm-3">Ghi chú</dt>
+            <dd class="col-sm-9 mb-0">@(Model.Note ?? "—")</dd>
+        </dl>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Danh sách sản phẩm xuất kho</h2>
+        <span class="text-muted small">@Model.Lines.Count sản phẩm</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">STT</th>
+                    <th>Mã sản phẩm</th>
+                    <th>Tên sản phẩm</th>
+                    <th class="text-end">Số lượng</th>
+                    <th>Đơn vị tính</th>
+                    @if (isOpen)
+                    {
+                        <th class="text-end">Tồn hiện tại</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    var line = Model.Lines[i];
+                    <tr>
+                        <td>@(i + 1)</td>
+                        <td class="text-nowrap fw-semibold"><a asp-controller="Books" asp-action="Details" asp-route-id="@line.BookId">@line.SKU</a></td>
+                        <td>@line.BookTitle</td>
+                        <td class="text-end">@line.Quantity.ToString("N0")</td>
+                        <td>@line.Unit</td>
+                        @if (isOpen)
+                        {
+                            <td class="text-end fw-semibold @(line.Available < line.Quantity ? "text-danger" : "")">
+                                @(line.Available ?? 0)
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="3" class="text-end">Tổng số lượng</th>
+                    <th class="text-end">@Model.Lines.Sum(l => l.Quantity).ToString("N0")</th>
+                    <th colspan="@(isOpen ? 2 : 1)"></th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+@if (Model.CanReopen)
+{
+    <partial name="_ReopenModal" model="reopenModal" />
+}

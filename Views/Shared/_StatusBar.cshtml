@@ -1,0 +1,21 @@
+@model StatusBarViewModel
+@{
+    // Trạng thái ngoài luồng (Đã hủy) chỉ hiện khi chứng từ đang ở trạng thái đó.
+    var isException = Model.Exception is not null && Model.Exception.Key == Model.Current;
+    var steps = Model.Steps.ToList();
+    if (isException)
+    {
+        steps.Add(Model.Exception!);
+    }
+    var currentIndex = steps.FindIndex(s => s.Key == Model.Current);
+}
+
+<ol class="statusbar" aria-label="Trạng thái chứng từ">
+    @for (var i = 0; i < steps.Count; i++)
+    {
+        var state = i == currentIndex
+            ? (isException ? "current exception" : "current")
+            : (!isException && i < currentIndex ? "done" : "");
+        <li class="statusbar-step @state" aria-current="@(i == currentIndex ? "step" : null)">@steps[i].Label</li>
+    }
+</ol>

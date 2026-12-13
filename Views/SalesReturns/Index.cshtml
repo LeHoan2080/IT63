@@ -1,0 +1,117 @@
+@model SalesReturnListViewModel
+
+@{
+    ViewData["Title"] = "Đơn trả hàng bán";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <div class="text-muted small mb-1">Bán hàng / Đơn trả hàng</div>
+        <h1 class="page-title mb-1">Đơn trả hàng bán</h1>
+        <p class="text-muted mb-0">
+            Đơn trả được tạo từ nút <strong>Trả hàng</strong> trên đơn bán đã xác nhận. Quản lý bán hàng duyệt thì hệ thống
+            sinh phiếu nhập kho <em>Nhập trả hàng bán</em>, cộng lại tồn và giảm doanh thu.
+        </p>
+    </div>
+    <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">Danh sách đơn bán</a>
+</div>
+
+<section class="card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Tìm kiếm và bộ lọc</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+            <div class="col-12 col-lg-4">
+                <label for="searchTerm" class="form-label">Từ khóa</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
+                       class="form-control" placeholder="Số đơn trả, số đơn gốc, khách hàng" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="status" class="form-label">Trạng thái</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="Draft" selected="@(Model.Status == "Draft")">Nháp</option>
+                    <option value="Sent" selected="@(Model.Status == "Sent")">Chờ duyệt</option>
+                    <option value="Confirmed" selected="@(Model.Status == "Confirmed")">Đã duyệt</option>
+                    <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="fromDate" class="form-label">Từ ngày</label>
+                <input id="fromDate" name="fromDate" type="date" class="form-control"
+                       value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="toDate" class="form-label">Đến ngày</label>
+                <input id="toDate" name="toDate" type="date" class="form-control"
+                       value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-6 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0">Danh sách đơn trả hàng</h2>
+        <span class="text-muted small">
+            @Model.TotalItems bản ghi · Giá trị đã duyệt: <strong>@Model.TotalReturnAmount.ToString("N0", culture) ₫</strong>
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Số đơn trả</th>
+                    <th>Đơn gốc</th>
+                    <th>Ngày lập</th>
+                    <th>Khách hàng</th>
+                    <th>Lý do trả</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Số lượng</th>
+                    <th class="text-end">Giá trị trả (sau thuế)</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-5">Chưa có đơn trả hàng phù hợp với bộ lọc.</td>
+                    </tr>
+                }
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap fw-semibold">@item.OrderNumber</td>
+                        <td class="text-nowrap">
+                            <a asp-controller="Sales" asp-action="Details" asp-route-id="@item.OriginalSalesOrderId">@item.OriginalOrderNumber</a>
+                        </td>
+                        <td class="text-nowrap">@item.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@item.CustomerName</td>
+                        <td class="text-truncate" style="max-width: 220px" title="@item.ReturnReason">@item.ReturnReason</td>
+                        <td>
+                            <span class="status-badge @DocumentStatus.BadgeClass(item.Status)">@DocumentStatus.ReturnLabel(item.Status)</span>
+                        </td>
+                        <td class="text-end">@item.TotalQuantity.ToString("N0", culture)</td>
+                        <td class="text-end text-nowrap">@item.TotalAmount.ToString("N0", culture) ₫</td>
+                        <td class="text-end">
+                            <a asp-action="Details" asp-route-id="@item.SalesReturnId" class="btn btn-sm btn-outline-secondary">Xem</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (ViewData["Pagination"] is PaginationViewModel pagination)
+    {
+        <div class="card-body border-top">
+            @await Html.PartialAsync("_Pagination", pagination)
+        </div>
+    }
+</section>

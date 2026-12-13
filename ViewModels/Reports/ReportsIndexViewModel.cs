@@ -10,7 +10,16 @@ public class ReportsIndexViewModel
     [DataType(DataType.Date)]
     public DateTime? ToDate { get; set; }
 
+    // Doanh thu thuần = GrossSales - ReturnAmount.
     public decimal TotalSales { get; set; }
+
+    // Doanh số đơn bán đã xác nhận (chưa trừ hàng trả).
+    public decimal GrossSales { get; set; }
+
+    // Giá trị đơn trả hàng đã duyệt trong kỳ.
+    public decimal ReturnAmount { get; set; }
+
+    public int ReturnCount { get; set; }
 
     public int ConfirmedOrderCount { get; set; }
 

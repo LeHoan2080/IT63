@@ -27,4 +27,18 @@ public class SalesOrderLine
     public decimal UnitPrice { get; set; }
 
     public decimal LineTotal { get; set; }
+
+    public long? TaxRateId { get; set; }
+
+    public TaxRate? TaxRate { get; set; }
+
+    // Snapshot loại thuế và % thuế tại thời điểm lập dòng.
+    public string? TaxCodeSnapshot { get; set; }
+
+    public decimal TaxRatePercent { get; set; }
+
+    public decimal TaxAmount { get; set; }
+
+    // Cột tính toán trong database: LineTotal + TaxAmount.
+    public decimal LineTotalAfterTax { get; private set; }
 }

@@ -1,0 +1,201 @@
+@model StockReceiptCreateViewModel
+
+@{
+    // Dùng chung cho tạo mới và điều chỉnh phiếu (Nháp hoặc Chờ xác nhận).
+    var isEdit = Model.StockReceiptId.HasValue;
+    ViewData["Title"] = isEdit ? $"Điều chỉnh phiếu nhập kho {Model.ReceiptNumber}" : "Tạo phiếu nhập kho";
+}
+
+<section class="page-heading align-items-start">
+    <div>
+        <div class="eyebrow">Kho / Nhập kho / @(isEdit ? Model.ReceiptNumber : "Mới")</div>
+        <h1 class="page-title">@(isEdit ? $"Điều chỉnh phiếu nhập kho {Model.ReceiptNumber}" : "Tạo phiếu nhập kho")</h1>
+        <p class="page-subtitle">
+            @(isEdit
+                ? "Sửa thông tin và danh sách sản phẩm. Phiếu chỉ cộng vào tồn kho sau khi được xác nhận."
+                : "Nhập thông tin đợt nhập kho và danh sách sản phẩm. Phiếu sẽ được cộng vào tồn kho sau khi quản lý bán hàng xác nhận.")
+        </p>
+    </div>
+</section>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.StockReceiptId" method="post">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <section class="app-panel mb-3">
+        <div class="panel-heading">
+            <h2 class="panel-title">Thông tin nhập kho</h2>
+            @if (isEdit)
+            {
+                <partial name="_StatusBar" model="DocumentStatus.ReceiptBar(Model.Status)" />
+            }
+        </div>
+        <div class="row g-3">
+            <div class="col-md-4 col-lg-3">
+                <label asp-for="ReceiptDate" class="form-label"></label>
+                <input asp-for="ReceiptDate" type="date" class="form-control"
+                       value="@Model.ReceiptDate?.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="ReceiptDate" class="text-danger"></span>
+            </div>
+            <div class="col-md-8 col-lg-4">
+                <label asp-for="SupplierId" class="form-label"></label>
+                <select asp-for="SupplierId" asp-items="Model.Suppliers" class="form-select" data-searchable data-detail-url="@(User.IsInRole("Administrator") || User.IsInRole("SalesManager") ? Url.Action("Details", "Suppliers") : null)">
+                    <option value="">-- Chọn nhà cung cấp --</option>
+                </select>
+                <span asp-validation-for="SupplierId" class="text-danger"></span>
+                @if (Model.Suppliers.Count == 0)
+                {
+                    <div class="form-text text-danger">Chưa có nhà cung cấp đang hoạt động. Liên hệ quản lý để thêm nhà cung cấp trong danh mục Nhà cung cấp.</div>
+                }
+            </div>
+            <div class="col-lg-5">
+                <label asp-for="Note" class="form-label"></label>
+                <input asp-for="Note" class="form-control" maxlength="1000"
+                       placeholder="Ghi chú (không bắt buộc)" />
+                <span asp-validation-for="Note" class="text-danger"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="app-panel">
+        <div class="panel-heading">
+            <div>
+                <h2 class="panel-title">Danh sách sản phẩm nhập kho</h2>
+                <p class="panel-caption">Chọn sách, nhập số lượng và đơn vị tính.</p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 150px;">Mã sản phẩm</th>
+                        <th style="min-width: 280px;">Tên sản phẩm</th>
+                        <th style="width: 140px;">Số lượng</th>
+                        <th style="width: 160px;">Đơn vị tính</th>
+                        <th style="width: 60px;"></th>
+                    </tr>
+                </thead>
+                <tbody id="lines">
+                    @for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        <tr class="receipt-line">
+                            <td class="text-nowrap fw-semibold sku-cell">—</td>
+                            <td>
+                                <select name="Lines[@i].BookId" class="form-select book-select" required data-searchable data-detail-url="@Url.Action("Details", "Books")">
+                                    <option value="">-- Chọn sản phẩm --</option>
+                                    @foreach (var book in Model.Books)
+                                    {
+                                        <option value="@book.Value"
+                                                data-sku="@Model.BookSkus.GetValueOrDefault(long.Parse(book.Value!))"
+                                                selected="@(book.Value == Model.Lines[i].BookId?.ToString())">
+                                            @book.Text
+                                        </option>
+                                    }
+                                </select>
+                            </td>
+                            <td>
+                                <input name="Lines[@i].Quantity" type="number" min="1" max="1000000"
+                                       value="@Model.Lines[i].Quantity" class="form-control quantity-input" required />
+                            </td>
+                            <td>
+                                <input name="Lines[@i].Unit" value="@Model.Lines[i].Unit" maxlength="30"
+                                       list="unitOptions" class="form-control unit-input" required />
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-danger remove-line"
+                                        aria-label="Xóa dòng sản phẩm">×</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="add-line-row">
+            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">＋ Thêm dòng</button>
+        </div>
+        <datalist id="unitOptions">
+            <option value="Cuốn"></option>
+            <option value="Bộ"></option>
+            <option value="Thùng"></option>
+            <option value="Hộp"></option>
+        </datalist>
+        <span asp-validation-for="Lines" class="text-danger d-block mt-2"></span>
+        <div class="order-total">
+            <span>Tổng số lượng</span>
+            <strong id="totalQuantity">0</strong>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">@(isEdit ? "Lưu điều chỉnh" : "Lưu phiếu nhập kho")</button>
+        @if (isEdit)
+        {
+            <a asp-action="Details" asp-route-id="@Model.StockReceiptId" class="btn btn-outline-secondary">Hủy</a>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        }
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const lines = document.getElementById("lines");
+            const formatter = new Intl.NumberFormat("vi-VN");
+
+            function renumber() {
+                lines.querySelectorAll(".receipt-line").forEach((row, index) => {
+                    row.querySelectorAll("input[name], select[name]").forEach((input) => {
+                        const field = input.name.split(".").pop();
+                        input.name = `Lines[${index}].${field}`;
+                    });
+                });
+            }
+
+            function refresh() {
+                let total = 0;
+                lines.querySelectorAll(".receipt-line").forEach((row) => {
+                    const sku = row.querySelector(".book-select").selectedOptions[0]?.dataset.sku;
+                    row.querySelector(".sku-cell").textContent = sku || "—";
+                    total += Number(row.querySelector(".quantity-input").value) || 0;
+                });
+                document.getElementById("totalQuantity").textContent = formatter.format(total);
+            }
+
+            function resetRow(row) {
+                row.querySelector(".book-select").selectedIndex = 0;
+                row.querySelector(".quantity-input").value = "1";
+                row.querySelector(".unit-input").value = "Cuốn";
+            }
+
+            document.getElementById("addLine").addEventListener("click", () => {
+                const row = lines.querySelector(".receipt-line").cloneNode(true);
+                resetRow(row);
+                lines.appendChild(row);
+                renumber();
+                refresh();
+            });
+
+            lines.addEventListener("change", refresh);
+            lines.addEventListener("input", refresh);
+            lines.addEventListener("click", (event) => {
+                const button = event.target.closest(".remove-line");
+                if (!button) return;
+                const rows = lines.querySelectorAll(".receipt-line");
+                if (rows.length === 1) {
+                    resetRow(rows[0]);
+                } else {
+                    button.closest(".receipt-line").remove();
+                    renumber();
+                }
+                refresh();
+            });
+
+            refresh();
+        })();
+    </script>
+}

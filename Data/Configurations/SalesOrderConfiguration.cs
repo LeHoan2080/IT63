@@ -15,6 +15,10 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
                 "[Status] IN ('Draft', 'Sent', 'Confirmed', 'Cancelled')");
 
             table.HasCheckConstraint(
+                "CK_SalesOrders_OrderType",
+                "[OrderType] IN ('Sale', 'Return') AND ([OrderType] = 'Sale' OR [OriginalSalesOrderId] IS NOT NULL)");
+
+            table.HasCheckConstraint(
                 "CK_SalesOrders_TotalAmount",
                 "[TotalAmount] >= 0");
 
@@ -49,6 +53,14 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
             .HasColumnType("decimal(18,0)")
             .IsRequired();
 
+        builder.Property(x => x.TaxAmount)
+            .HasColumnType("decimal(18,0)")
+            .IsRequired();
+
+        builder.Property(x => x.TotalAfterTax)
+            .HasColumnType("decimal(18,0)")
+            .HasComputedColumnSql("[TotalAmount] + [TaxAmount]", stored: true);
+
         builder.Property(x => x.RowVersion)
             .IsRowVersion();
 
@@ -64,6 +76,20 @@ public class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOrder>
             .WithMany()
             .HasForeignKey(x => x.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(x => x.OrderType)
+            .HasMaxLength(20)
+            .IsRequired();
+
+        builder.Property(x => x.ReturnReason).HasMaxLength(500);
+
+        builder.HasOne(x => x.OriginalSalesOrder)
+            .WithMany()
+            .HasForeignKey(x => x.OriginalSalesOrderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(x => x.OriginalSalesOrderId);
+        builder.HasIndex(x => new { x.OrderType, x.Status, x.ConfirmedAt });
 
         builder.HasIndex(x => new { x.Status, x.OrderDate });
         builder.HasIndex(x => new { x.Status, x.ConfirmedAt });

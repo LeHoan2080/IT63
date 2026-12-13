@@ -3,13 +3,6 @@
 @{
     ViewData["Title"] = "Tổng quan";
     var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
-    var statusText = new Dictionary<string, string>
-    {
-        ["Draft"] = "Bản nháp",
-        ["Sent"] = "Đã gửi",
-        ["Confirmed"] = "Đã xác nhận",
-        ["Cancelled"] = "Đã hủy"
-    };
 }
 
 <section class="page-heading">
@@ -29,9 +22,9 @@
 <div class="row g-3 dashboard-metrics">
     <div class="col-sm-6 col-xl-4">
         <article class="metric-card metric-card-primary">
-            <div class="metric-label">Giá trị đơn đã xác nhận</div>
+            <div class="metric-label">Doanh thu thuần</div>
             <div class="metric-value">@Model.TotalSales.ToString("N0", culture) ₫</div>
-            <div class="metric-footnote">Trong 30 ngày gần nhất · trước thuế</div>
+            <div class="metric-footnote">30 ngày gần nhất · đã trừ hàng trả · sau thuế</div>
             <span class="metric-mark" aria-hidden="true">₫</span>
         </article>
     </div>
@@ -54,7 +47,11 @@
 </div>
 
 <div class="row g-3 mt-1">
-    <div class="col-xl-5">
+    <div class="col-xl-8">
+        <partial name="_RevenueChart" model="Model.RevenueChart" />
+    </div>
+
+    <div class="col-xl-4">
         <section class="app-panel h-100">
             <div class="panel-heading">
                 <div>
@@ -93,65 +90,4 @@
         </section>
     </div>
 
-    <div class="col-xl-7">
-        <section class="app-panel h-100">
-            <div class="panel-heading">
-                <div>
-                    <h2 class="panel-title">Chứng từ gần đây</h2>
-                    <p class="panel-caption">Các báo giá và đơn bán hàng được cập nhật gần nhất</p>
-                </div>
-                <a asp-controller="Sales" asp-action="Index" class="panel-link">Tất cả chứng từ</a>
-            </div>
-
-            @if (Model.RecentOrders.Count == 0)
-            {
-                <div class="empty-state">
-                    <span class="empty-state-icon" aria-hidden="true">▧</span>
-                    <p>Chưa có chứng từ bán hàng.</p>
-                    <a asp-controller="Sales" asp-action="Create" class="btn btn-sm btn-outline-primary">
-                        Tạo báo giá đầu tiên
-                    </a>
-                </div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table app-table align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Chứng từ</th>
-                                <th>Khách hàng</th>
-                                <th>Ngày lập</th>
-                                <th>Trạng thái</th>
-                                <th class="text-end">Tổng tiền</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var order in Model.RecentOrders)
-                            {
-                                <tr>
-                                    <td>
-                                        <a asp-controller="Sales" asp-action="Details"
-                                           asp-route-id="@order.SalesOrderId" class="fw-semibold">
-                                            @order.OrderNumber
-                                        </a>
-                                    </td>
-                                    <td>@order.CustomerName</td>
-                                    <td>@order.OrderDate.ToString("dd/MM/yyyy")</td>
-                                    <td>
-                                        <span class="status-badge status-@order.Status.ToLowerInvariant()">
-                                            @statusText.GetValueOrDefault(order.Status, order.Status)
-                                        </span>
-                                    </td>
-                                    <td class="text-end text-nowrap">
-                                        @order.TotalAmount.ToString("N0", culture) ₫
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </section>
-    </div>
 </div>

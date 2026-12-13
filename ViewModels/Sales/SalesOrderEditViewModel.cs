@@ -27,6 +27,11 @@ public class SalesOrderEditViewModel
 
     public Dictionary<long, decimal> BookPrices { get; set; } = [];
 
+    // Loại thuế chọn được cho dòng sản phẩm và loại thuế mặc định cho dòng mới.
+    public List<SalesTaxOptionViewModel> TaxRates { get; set; } = [];
+
+    public long? DefaultTaxRateId { get; set; }
+
     // Dùng để phát hiện trường hợp chứng từ bị cập nhật đồng thời.
     public byte[] RowVersion { get; set; } = [];
 }

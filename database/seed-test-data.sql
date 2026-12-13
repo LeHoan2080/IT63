@@ -16,7 +16,9 @@
 
     Creates:
       - 160 books (with active and inactive examples)
+      - Product category tree: SACH (Sách) > VH, TN, KN, LS, KH; test books linked by category
       - 125 customers (with active and inactive examples)
+      - 12 suppliers (TST-NCC-xxxx); TST-CUS-0001..0003 are both customer and supplier
       - 240 sales documents spanning Draft, Sent, Confirmed, and Cancelled
       - 480 sales-order lines
       - 20 manual-test sales documents (TST-MT-0001..0020) dated
@@ -135,19 +137,39 @@ BEGIN
         CREATE UNIQUE INDEX [IX_AppUsers_NormalizedEmail]
             ON [dbo].[AppUsers] ([NormalizedEmail]);
 
+        CREATE TABLE [dbo].[ProductCategories] (
+            [ProductCategoryId] bigint NOT NULL IDENTITY,
+            [CategoryCode] nvarchar(30) NOT NULL,
+            [CategoryName] nvarchar(150) NOT NULL,
+            [ParentCategoryId] bigint NULL,
+            [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_ProductCategories_CreatedAt] DEFAULT (SYSUTCDATETIME()),
+            [UpdatedAt] datetime2 NULL,
+            CONSTRAINT [PK_ProductCategories] PRIMARY KEY ([ProductCategoryId]),
+            CONSTRAINT [CK_ProductCategories_NotOwnParent]
+                CHECK ([ParentCategoryId] IS NULL OR [ParentCategoryId] <> [ProductCategoryId]),
+            CONSTRAINT [FK_ProductCategories_ProductCategories_ParentCategoryId]
+                FOREIGN KEY ([ParentCategoryId]) REFERENCES [dbo].[ProductCategories] ([ProductCategoryId]) ON DELETE NO ACTION
+        );
+        CREATE UNIQUE INDEX [IX_ProductCategories_CategoryCode] ON [dbo].[ProductCategories] ([CategoryCode]);
+        CREATE INDEX [IX_ProductCategories_ParentCategoryId] ON [dbo].[ProductCategories] ([ParentCategoryId]);
+
         CREATE TABLE [dbo].[Books] (
             [BookId] bigint NOT NULL IDENTITY,
             [SKU] nvarchar(50) NOT NULL,
             [ISBN] nvarchar(20) NULL,
             [BookTitle] nvarchar(300) NOT NULL,
             [CategoryName] nvarchar(150) NULL,
+            [ProductCategoryId] bigint NULL,
             [SalePrice] decimal(18, 0) NOT NULL,
             [IsActive] bit NOT NULL CONSTRAINT [DF_Books_IsActive] DEFAULT (1),
             [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_Books_CreatedAt] DEFAULT (SYSUTCDATETIME()),
             [UpdatedAt] datetime2 NULL,
             CONSTRAINT [PK_Books] PRIMARY KEY ([BookId]),
-            CONSTRAINT [CK_Books_SalePrice_NonNegative] CHECK ([SalePrice] >= 0)
+            CONSTRAINT [CK_Books_SalePrice_NonNegative] CHECK ([SalePrice] >= 0),
+            CONSTRAINT [FK_Books_ProductCategories_ProductCategoryId]
+                FOREIGN KEY ([ProductCategoryId]) REFERENCES [dbo].[ProductCategories] ([ProductCategoryId]) ON DELETE NO ACTION
         );
+        CREATE INDEX [IX_Books_ProductCategoryId] ON [dbo].[Books] ([ProductCategoryId]);
 
         CREATE TABLE [dbo].[Customers] (
             [CustomerId] bigint NOT NULL IDENTITY,
@@ -157,11 +179,16 @@ BEGIN
             [Email] nvarchar(255) NULL,
             [Address] nvarchar(500) NULL,
             [IsActive] bit NOT NULL CONSTRAINT [DF_Customers_IsActive] DEFAULT (1),
+            [IsCustomer] bit NOT NULL CONSTRAINT [DF_Customers_IsCustomer] DEFAULT (1),
+            [IsSupplier] bit NOT NULL CONSTRAINT [DF_Customers_IsSupplier] DEFAULT (0),
             [CreatedAt] datetime2 NOT NULL,
             [UpdatedAt] datetime2 NULL,
             CONSTRAINT [PK_Customers] PRIMARY KEY ([CustomerId]),
             CONSTRAINT [CK_Customers_WalkIn_Active]
-                CHECK ([CustomerCode] <> N'CUS-WALKIN' OR [IsActive] = 1)
+                CHECK ([CustomerCode] <> N'CUS-WALKIN' OR [IsActive] = 1),
+            CONSTRAINT [CK_Customers_PartnerType] CHECK ([IsCustomer] = 1 OR [IsSupplier] = 1),
+            CONSTRAINT [CK_Customers_WalkIn_IsCustomer]
+                CHECK ([CustomerCode] <> N'CUS-WALKIN' OR [IsCustomer] = 1)
         );
 
         CREATE TABLE [dbo].[AuditLogs] (
@@ -228,6 +255,116 @@ BEGIN
                 FOREIGN KEY ([SalesOrderId]) REFERENCES [dbo].[SalesOrders] ([SalesOrderId]) ON DELETE CASCADE
         );
 
+        CREATE TABLE [dbo].[StockReceipts] (
+            [StockReceiptId] bigint NOT NULL IDENTITY,
+            [ReceiptNumber] nvarchar(30) NOT NULL,
+            [ReceiptDate] date NOT NULL,
+            [SupplierId] bigint NULL,
+            [SupplierName] nvarchar(200) NOT NULL,
+            [Note] nvarchar(1000) NULL,
+            [CreatedByUserId] nvarchar(450) NULL,
+            [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_StockReceipts_CreatedAt] DEFAULT (SYSUTCDATETIME()),
+            [Status] nvarchar(20) NOT NULL CONSTRAINT [DF_StockReceipts_Status] DEFAULT (N'Pending'),
+            [ConfirmedByUserId] nvarchar(450) NULL,
+            [ConfirmedAt] datetime2 NULL,
+            CONSTRAINT [PK_StockReceipts] PRIMARY KEY ([StockReceiptId]),
+            CONSTRAINT [CK_StockReceipts_Status] CHECK ([Status] IN (N'Draft', N'Pending', N'Confirmed')),
+            CONSTRAINT [CK_StockReceipts_ConfirmedAt] CHECK ([Status] <> N'Confirmed' OR [ConfirmedAt] IS NOT NULL),
+            CONSTRAINT [FK_StockReceipts_Customers_SupplierId]
+                FOREIGN KEY ([SupplierId]) REFERENCES [dbo].[Customers] ([CustomerId]) ON DELETE NO ACTION
+        );
+
+        CREATE TABLE [dbo].[StockReceiptLines] (
+            [StockReceiptLineId] bigint NOT NULL IDENTITY,
+            [StockReceiptId] bigint NOT NULL,
+            [BookId] bigint NOT NULL,
+            [SKUSnapshot] nvarchar(50) NOT NULL,
+            [BookTitleSnapshot] nvarchar(300) NOT NULL,
+            [Quantity] int NOT NULL,
+            [Unit] nvarchar(30) NOT NULL,
+            CONSTRAINT [PK_StockReceiptLines] PRIMARY KEY ([StockReceiptLineId]),
+            CONSTRAINT [CK_StockReceiptLines_Quantity] CHECK ([Quantity] > 0),
+            CONSTRAINT [FK_StockReceiptLines_Books_BookId]
+                FOREIGN KEY ([BookId]) REFERENCES [dbo].[Books] ([BookId]) ON DELETE NO ACTION,
+            CONSTRAINT [FK_StockReceiptLines_StockReceipts_StockReceiptId]
+                FOREIGN KEY ([StockReceiptId]) REFERENCES [dbo].[StockReceipts] ([StockReceiptId]) ON DELETE CASCADE
+        );
+
+        CREATE TABLE [dbo].[InventoryBalances] (
+            [InventoryBalanceId] bigint NOT NULL IDENTITY,
+            [BookId] bigint NOT NULL,
+            [Unit] nvarchar(30) NOT NULL,
+            [QuantityOnHand] int NOT NULL,
+            [UpdatedAt] datetime2 NOT NULL CONSTRAINT [DF_InventoryBalances_UpdatedAt] DEFAULT (SYSUTCDATETIME()),
+            CONSTRAINT [PK_InventoryBalances] PRIMARY KEY ([InventoryBalanceId]),
+            CONSTRAINT [CK_InventoryBalances_QuantityOnHand] CHECK ([QuantityOnHand] >= 0),
+            CONSTRAINT [FK_InventoryBalances_Books_BookId]
+                FOREIGN KEY ([BookId]) REFERENCES [dbo].[Books] ([BookId]) ON DELETE NO ACTION
+        );
+
+        CREATE TABLE [dbo].[StockIssues] (
+            [StockIssueId] bigint NOT NULL IDENTITY,
+            [IssueNumber] nvarchar(30) NOT NULL,
+            [IssueDate] date NOT NULL,
+            [SalesOrderId] bigint NOT NULL,
+            [OrderNumberSnapshot] nvarchar(30) NOT NULL,
+            [CustomerNameSnapshot] nvarchar(200) NOT NULL,
+            [Note] nvarchar(1000) NULL,
+            [Status] nvarchar(20) NOT NULL CONSTRAINT [DF_StockIssues_Status] DEFAULT (N'Pending'),
+            [CreatedByUserId] nvarchar(450) NULL,
+            [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_StockIssues_CreatedAt] DEFAULT (SYSUTCDATETIME()),
+            [CompletedByUserId] nvarchar(450) NULL,
+            [CompletedAt] datetime2 NULL,
+            [CancelledByUserId] nvarchar(450) NULL,
+            [CancelledAt] datetime2 NULL,
+            [CancellationReason] nvarchar(500) NULL,
+            CONSTRAINT [PK_StockIssues] PRIMARY KEY ([StockIssueId]),
+            CONSTRAINT [CK_StockIssues_Status] CHECK ([Status] IN (N'Draft', N'Pending', N'Completed', N'Cancelled')),
+            CONSTRAINT [CK_StockIssues_StatusTimestamps]
+                CHECK (([Status] <> N'Completed' OR [CompletedAt] IS NOT NULL)
+                    AND ([Status] <> N'Cancelled' OR [CancelledAt] IS NOT NULL)),
+            CONSTRAINT [FK_StockIssues_SalesOrders_SalesOrderId]
+                FOREIGN KEY ([SalesOrderId]) REFERENCES [dbo].[SalesOrders] ([SalesOrderId]) ON DELETE NO ACTION
+        );
+
+        CREATE TABLE [dbo].[StockIssueLines] (
+            [StockIssueLineId] bigint NOT NULL IDENTITY,
+            [StockIssueId] bigint NOT NULL,
+            [BookId] bigint NOT NULL,
+            [SKUSnapshot] nvarchar(50) NOT NULL,
+            [BookTitleSnapshot] nvarchar(300) NOT NULL,
+            [Quantity] int NOT NULL,
+            [Unit] nvarchar(30) NOT NULL,
+            CONSTRAINT [PK_StockIssueLines] PRIMARY KEY ([StockIssueLineId]),
+            CONSTRAINT [CK_StockIssueLines_Quantity] CHECK ([Quantity] > 0),
+            CONSTRAINT [FK_StockIssueLines_Books_BookId]
+                FOREIGN KEY ([BookId]) REFERENCES [dbo].[Books] ([BookId]) ON DELETE NO ACTION,
+            CONSTRAINT [FK_StockIssueLines_StockIssues_StockIssueId]
+                FOREIGN KEY ([StockIssueId]) REFERENCES [dbo].[StockIssues] ([StockIssueId]) ON DELETE CASCADE
+        );
+
+        CREATE TABLE [dbo].[AppSettings] (
+            [Key] nvarchar(100) NOT NULL,
+            [Value] nvarchar(500) NOT NULL,
+            [UpdatedByUserId] nvarchar(450) NULL,
+            [UpdatedAt] datetime2 NOT NULL CONSTRAINT [DF_AppSettings_UpdatedAt] DEFAULT (SYSUTCDATETIME()),
+            CONSTRAINT [PK_AppSettings] PRIMARY KEY ([Key])
+        );
+
+        CREATE UNIQUE INDEX [IX_StockIssues_IssueNumber] ON [dbo].[StockIssues] ([IssueNumber]);
+        CREATE UNIQUE INDEX [IX_StockIssues_SalesOrderId] ON [dbo].[StockIssues] ([SalesOrderId]);
+        CREATE INDEX [IX_StockIssues_IssueDate] ON [dbo].[StockIssues] ([IssueDate]);
+        CREATE INDEX [IX_StockIssues_Status] ON [dbo].[StockIssues] ([Status]);
+        CREATE INDEX [IX_StockIssueLines_BookId] ON [dbo].[StockIssueLines] ([BookId]);
+        CREATE INDEX [IX_StockIssueLines_StockIssueId] ON [dbo].[StockIssueLines] ([StockIssueId]);
+        CREATE UNIQUE INDEX [IX_StockReceipts_ReceiptNumber] ON [dbo].[StockReceipts] ([ReceiptNumber]);
+        CREATE INDEX [IX_StockReceipts_ReceiptDate] ON [dbo].[StockReceipts] ([ReceiptDate]);
+        CREATE INDEX [IX_StockReceipts_Status] ON [dbo].[StockReceipts] ([Status]);
+        CREATE INDEX [IX_StockReceipts_SupplierId] ON [dbo].[StockReceipts] ([SupplierId]);
+        CREATE INDEX [IX_Customers_IsSupplier] ON [dbo].[Customers] ([IsSupplier]);
+        CREATE UNIQUE INDEX [IX_InventoryBalances_BookId_Unit] ON [dbo].[InventoryBalances] ([BookId], [Unit]);
+        CREATE INDEX [IX_StockReceiptLines_BookId] ON [dbo].[StockReceiptLines] ([BookId]);
+        CREATE INDEX [IX_StockReceiptLines_StockReceiptId] ON [dbo].[StockReceiptLines] ([StockReceiptId]);
         CREATE UNIQUE INDEX [IX_Books_SKU] ON [dbo].[Books] ([SKU]);
         CREATE UNIQUE INDEX [IX_Customers_CustomerCode] ON [dbo].[Customers] ([CustomerCode]);
         CREATE INDEX [IX_AuditLogs_EntityName_EntityId_CreatedAt]
@@ -247,6 +384,12 @@ BEGIN
         CREATE SEQUENCE [dbo].[BookCodeSequence] START WITH 1 INCREMENT BY 1 NO CYCLE;
         CREATE SEQUENCE [dbo].[CustomerCodeSequence] START WITH 1 INCREMENT BY 1 NO CYCLE;
         CREATE SEQUENCE [dbo].[SalesOrderNumberSequence] START WITH 1 INCREMENT BY 1 NO CYCLE;
+        CREATE SEQUENCE [dbo].[StockReceiptNumberSequence] START WITH 1 INCREMENT BY 1 NO CYCLE;
+        CREATE SEQUENCE [dbo].[StockIssueNumberSequence] START WITH 1 INCREMENT BY 1 NO CYCLE;
+
+        -- Mặc định tự động hoàn thành phiếu xuất kho bán hàng khi đơn bán được xác nhận.
+        INSERT INTO [dbo].[AppSettings] ([Key], [Value], [UpdatedAt])
+        VALUES (N'Inventory.AutoCompleteSalesIssue', N'true', SYSUTCDATETIME());
 
         INSERT INTO [dbo].[Customers] ([CustomerCode], [CustomerName], [IsActive], [CreatedAt])
         VALUES (N'CUS-WALKIN', N'Khách lẻ', 1, SYSUTCDATETIME());
@@ -269,6 +412,21 @@ IF OBJECT_ID(N'dbo.AppRoles', N'U') IS NULL
    OR OBJECT_ID(N'dbo.BookCodeSequence', N'SO') IS NULL
    OR OBJECT_ID(N'dbo.CustomerCodeSequence', N'SO') IS NULL
    OR OBJECT_ID(N'dbo.SalesOrderNumberSequence', N'SO') IS NULL
+   OR OBJECT_ID(N'dbo.StockReceipts', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.StockReceiptLines', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.StockReceiptNumberSequence', N'SO') IS NULL
+   OR OBJECT_ID(N'dbo.InventoryBalances', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.StockIssues', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.StockIssueLines', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.StockIssueNumberSequence', N'SO') IS NULL
+   OR OBJECT_ID(N'dbo.AppSettings', N'U') IS NULL
+   OR COL_LENGTH(N'dbo.StockReceipts', N'Status') IS NULL
+   OR COL_LENGTH(N'dbo.StockReceipts', N'ConfirmedAt') IS NULL
+   OR COL_LENGTH(N'dbo.StockReceipts', N'SupplierId') IS NULL
+   OR COL_LENGTH(N'dbo.Customers', N'IsCustomer') IS NULL
+   OR COL_LENGTH(N'dbo.Customers', N'IsSupplier') IS NULL
+   OR OBJECT_ID(N'dbo.ProductCategories', N'U') IS NULL
+   OR COL_LENGTH(N'dbo.Books', N'ProductCategoryId') IS NULL
    OR COL_LENGTH(N'dbo.AppRoles', N'Code') IS NULL
    OR COL_LENGTH(N'dbo.AppRoles', N'IsActive') IS NULL
    OR COL_LENGTH(N'dbo.AppUsers', N'NormalizedUserName') IS NULL
@@ -384,6 +542,31 @@ BEGIN TRY
         WHERE existing.SKU = CONCAT('TST-BK-', RIGHT(CONCAT('0000', N), 4))
     );
 
+    -- Cây ngành hàng mẫu: SACH (Sách) là cấp cha của 5 ngành hàng con theo thể loại của sách mẫu.
+    IF NOT EXISTS (SELECT 1 FROM dbo.ProductCategories WHERE CategoryCode = N'SACH')
+        INSERT INTO dbo.ProductCategories (CategoryCode, CategoryName, CreatedAt)
+        VALUES (N'SACH', N'Sách', SYSUTCDATETIME());
+
+    INSERT INTO dbo.ProductCategories (CategoryCode, CategoryName, ParentCategoryId, CreatedAt)
+    SELECT seed.Code, seed.Name, parent.ProductCategoryId, SYSUTCDATETIME()
+    FROM (VALUES
+        (N'VH', N'Văn học'),
+        (N'TN', N'Thiếu nhi'),
+        (N'KN', N'Kỹ năng'),
+        (N'LS', N'Lịch sử'),
+        (N'KH', N'Khoa học')
+    ) AS seed (Code, Name)
+    CROSS JOIN dbo.ProductCategories AS parent
+    WHERE parent.CategoryCode = N'SACH'
+      AND NOT EXISTS (SELECT 1 FROM dbo.ProductCategories AS existing WHERE existing.CategoryCode = seed.Code);
+
+    UPDATE b
+    SET b.ProductCategoryId = c.ProductCategoryId
+    FROM dbo.Books AS b
+    INNER JOIN dbo.ProductCategories AS c
+        ON c.CategoryName = b.CategoryName AND c.ParentCategoryId IS NOT NULL
+    WHERE b.SKU LIKE 'TST-BK-%' AND b.ProductCategoryId IS NULL;
+
     ;WITH Numbers AS
     (
         SELECT TOP (125)
@@ -408,6 +591,38 @@ BEGIN TRY
         FROM dbo.Customers AS existing
         WHERE existing.CustomerCode = CONCAT('TST-CUS-', RIGHT(CONCAT('0000', N), 4))
     );
+
+    -- Nhà cung cấp kiểm thử (chỉ là NCC).
+    ;WITH Numbers AS
+    (
+        SELECT TOP (12)
+            CONVERT(int, ROW_NUMBER() OVER (ORDER BY (SELECT NULL))) AS N
+        FROM sys.all_objects
+    )
+    INSERT INTO dbo.Customers
+        (CustomerCode, CustomerName, Phone, Email, Address, IsActive, IsCustomer, IsSupplier, CreatedAt)
+    SELECT
+        CONCAT('TST-NCC-', RIGHT(CONCAT('0000', N), 4)),
+        CONCAT(N'Nhà cung cấp kiểm thử ', RIGHT(CONCAT('0000', N), 4)),
+        CONCAT('028', RIGHT(CONCAT('00000000', N), 8)),
+        CONCAT('test-supplier-', RIGHT(CONCAT('0000', N), 4), '@example.test'),
+        CONCAT(N'Kho nhà cung cấp số ', N),
+        CASE WHEN N % 6 = 0 THEN 0 ELSE 1 END,
+        0,
+        1,
+        DATEADD(day, -N, SYSUTCDATETIME())
+    FROM Numbers
+    WHERE NOT EXISTS
+    (
+        SELECT 1
+        FROM dbo.Customers AS existing
+        WHERE existing.CustomerCode = CONCAT('TST-NCC-', RIGHT(CONCAT('0000', N), 4))
+    );
+
+    -- Một số đối tác vừa là khách hàng vừa là nhà cung cấp.
+    UPDATE dbo.Customers
+    SET IsSupplier = 1
+    WHERE CustomerCode IN ('TST-CUS-0001', 'TST-CUS-0002', 'TST-CUS-0003');
 
     CREATE TABLE #TestOrderSeed
     (
@@ -926,3 +1141,170 @@ BEGIN CATCH
     END;
     THROW;
 END CATCH;
+
+GO
+
+-- ===== Đơn trả hàng bán (giống database/add-sales-returns.sql) =====
+-- Đơn trả hàng bán: dùng chung bảng SalesOrders (OrderType = 'Return') và sinh phiếu nhập kho
+-- loại 'SalesReturn' khi SalesManager duyệt. Chạy được nhiều lần, không xóa dữ liệu.
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF COL_LENGTH('dbo.SalesOrders', 'OrderType') IS NULL
+    ALTER TABLE dbo.SalesOrders ADD OrderType nvarchar(20) NOT NULL
+        CONSTRAINT DF_SalesOrders_OrderType DEFAULT (N'Sale');
+IF COL_LENGTH('dbo.SalesOrders', 'OriginalSalesOrderId') IS NULL
+    ALTER TABLE dbo.SalesOrders ADD OriginalSalesOrderId bigint NULL;
+IF COL_LENGTH('dbo.SalesOrders', 'ReturnReason') IS NULL
+    ALTER TABLE dbo.SalesOrders ADD ReturnReason nvarchar(500) NULL;
+
+IF COL_LENGTH('dbo.StockReceipts', 'ReceiptType') IS NULL
+    ALTER TABLE dbo.StockReceipts ADD ReceiptType nvarchar(20) NOT NULL
+        CONSTRAINT DF_StockReceipts_ReceiptType DEFAULT (N'Purchase');
+IF COL_LENGTH('dbo.StockReceipts', 'SalesOrderId') IS NULL
+    ALTER TABLE dbo.StockReceipts ADD SalesOrderId bigint NULL;
+COMMIT;
+GO
+
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF OBJECT_ID('dbo.CK_SalesOrders_OrderType', 'C') IS NULL
+    ALTER TABLE dbo.SalesOrders ADD CONSTRAINT CK_SalesOrders_OrderType
+        CHECK ([OrderType] IN ('Sale', 'Return') AND ([OrderType] = 'Sale' OR [OriginalSalesOrderId] IS NOT NULL));
+IF OBJECT_ID('dbo.FK_SalesOrders_SalesOrders_OriginalSalesOrderId', 'F') IS NULL
+    ALTER TABLE dbo.SalesOrders ADD CONSTRAINT FK_SalesOrders_SalesOrders_OriginalSalesOrderId
+        FOREIGN KEY (OriginalSalesOrderId) REFERENCES dbo.SalesOrders (SalesOrderId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_SalesOrders_OriginalSalesOrderId')
+    CREATE INDEX IX_SalesOrders_OriginalSalesOrderId ON dbo.SalesOrders (OriginalSalesOrderId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_SalesOrders_OrderType_Status_ConfirmedAt')
+    CREATE INDEX IX_SalesOrders_OrderType_Status_ConfirmedAt ON dbo.SalesOrders (OrderType, Status, ConfirmedAt);
+
+IF OBJECT_ID('dbo.CK_StockReceipts_ReceiptType', 'C') IS NULL
+    ALTER TABLE dbo.StockReceipts ADD CONSTRAINT CK_StockReceipts_ReceiptType
+        CHECK ([ReceiptType] IN (N'Purchase', N'SalesReturn') AND ([ReceiptType] = N'Purchase' OR [SalesOrderId] IS NOT NULL));
+IF OBJECT_ID('dbo.FK_StockReceipts_SalesOrders_SalesOrderId', 'F') IS NULL
+    ALTER TABLE dbo.StockReceipts ADD CONSTRAINT FK_StockReceipts_SalesOrders_SalesOrderId
+        FOREIGN KEY (SalesOrderId) REFERENCES dbo.SalesOrders (SalesOrderId);
+-- Mỗi đơn trả hàng sinh tối đa một phiếu nhập.
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_StockReceipts_SalesOrderId')
+    CREATE UNIQUE INDEX IX_StockReceipts_SalesOrderId ON dbo.StockReceipts (SalesOrderId) WHERE SalesOrderId IS NOT NULL;
+
+IF OBJECT_ID('dbo.SalesReturnNumberSequence', 'SO') IS NULL
+    CREATE SEQUENCE dbo.SalesReturnNumberSequence AS bigint START WITH 1 INCREMENT BY 1;
+
+COMMIT;
+GO
+
+-- Lịch sử giá bán sách: tạo bảng BookPriceHistories và ghi giá hiện tại của mỗi sách làm giá khởi tạo.
+-- Không xóa dữ liệu, có thể chạy lại nhiều lần.
+
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF OBJECT_ID(N'dbo.BookPriceHistories', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[BookPriceHistories] (
+        [BookPriceHistoryId] bigint IDENTITY(1,1) NOT NULL CONSTRAINT [PK_BookPriceHistories] PRIMARY KEY,
+        [BookId] bigint NOT NULL,
+        [OldPrice] decimal(18,0) NULL,
+        [NewPrice] decimal(18,0) NOT NULL,
+        [Unit] nvarchar(50) NOT NULL,
+        [ChangedAt] datetime2 NOT NULL,
+        [ChangedByUserId] nvarchar(450) NULL,
+        [Note] nvarchar(500) NULL,
+        CONSTRAINT [FK_BookPriceHistories_Books_BookId] FOREIGN KEY ([BookId])
+            REFERENCES [dbo].[Books] ([BookId]) ON DELETE CASCADE,
+        CONSTRAINT [CK_BookPriceHistories_Prices_NonNegative]
+            CHECK ([NewPrice] >= 0 AND ([OldPrice] IS NULL OR [OldPrice] >= 0))
+    );
+
+    CREATE INDEX [IX_BookPriceHistories_BookId_ChangedAt]
+        ON [dbo].[BookPriceHistories] ([BookId], [ChangedAt]);
+END;
+
+-- Sách chưa có dòng lịch sử nào: ghi giá hiện tại làm giá khởi tạo.
+INSERT INTO [dbo].[BookPriceHistories] ([BookId], [OldPrice], [NewPrice], [Unit], [ChangedAt], [ChangedByUserId], [Note])
+SELECT b.[BookId], NULL, b.[SalePrice], N'Cuốn', b.[CreatedAt], NULL, N'Giá khởi tạo'
+FROM [dbo].[Books] b
+WHERE NOT EXISTS (SELECT 1 FROM [dbo].[BookPriceHistories] h WHERE h.[BookId] = b.[BookId]);
+
+COMMIT TRANSACTION;
+GO
+
+-- Thuế bán hàng: bảng TaxRates, cột thuế trên dòng đơn bán và tổng thuế trên đơn.
+-- Cột "sau thuế" là cột tính toán (trước thuế + tiền thuế). Đơn cũ có thuế = 0.
+-- Không xóa dữ liệu, có thể chạy lại nhiều lần.
+
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+
+IF OBJECT_ID(N'dbo.TaxRates', N'U') IS NULL
+BEGIN
+    CREATE TABLE [dbo].[TaxRates] (
+        [TaxRateId] bigint IDENTITY(1,1) NOT NULL CONSTRAINT [PK_TaxRates] PRIMARY KEY,
+        [TaxCode] nvarchar(20) NOT NULL,
+        [TaxName] nvarchar(100) NOT NULL,
+        [RatePercent] decimal(5,2) NOT NULL,
+        [IsDefault] bit NOT NULL CONSTRAINT [DF_TaxRates_IsDefault] DEFAULT (0),
+        [IsActive] bit NOT NULL CONSTRAINT [DF_TaxRates_IsActive] DEFAULT (1),
+        [Description] nvarchar(500) NULL,
+        [CreatedAt] datetime2 NOT NULL CONSTRAINT [DF_TaxRates_CreatedAt] DEFAULT (SYSUTCDATETIME()),
+        [UpdatedAt] datetime2 NULL,
+        CONSTRAINT [CK_TaxRates_RatePercent] CHECK ([RatePercent] >= 0 AND [RatePercent] <= 100)
+    );
+    CREATE UNIQUE INDEX [IX_TaxRates_TaxCode] ON [dbo].[TaxRates] ([TaxCode]);
+    CREATE UNIQUE INDEX [IX_TaxRates_IsDefault] ON [dbo].[TaxRates] ([IsDefault]) WHERE [IsDefault] = 1;
+END;
+
+IF NOT EXISTS (SELECT 1 FROM [dbo].[TaxRates])
+    INSERT INTO [dbo].[TaxRates] ([TaxCode], [TaxName], [RatePercent], [IsDefault], [IsActive], [Description]) VALUES
+        (N'KCT', N'Không chịu thuế', 0, 0, 1, N'Hàng hóa không thuộc diện chịu thuế GTGT (ví dụ sách giáo khoa).'),
+        (N'VAT0', N'Thuế GTGT 0%', 0, 0, 1, NULL),
+        (N'VAT5', N'Thuế GTGT 5%', 5, 1, 1, N'Thuế suất phổ biến cho sách.'),
+        (N'VAT8', N'Thuế GTGT 8%', 8, 0, 1, NULL),
+        (N'VAT10', N'Thuế GTGT 10%', 10, 0, 1, NULL);
+
+IF COL_LENGTH('dbo.SalesOrderLines', 'TaxRateId') IS NULL
+    ALTER TABLE [dbo].[SalesOrderLines] ADD [TaxRateId] bigint NULL;
+IF COL_LENGTH('dbo.SalesOrderLines', 'TaxCodeSnapshot') IS NULL
+    ALTER TABLE [dbo].[SalesOrderLines] ADD [TaxCodeSnapshot] nvarchar(20) NULL;
+IF COL_LENGTH('dbo.SalesOrderLines', 'TaxRatePercent') IS NULL
+    ALTER TABLE [dbo].[SalesOrderLines] ADD [TaxRatePercent] decimal(5,2) NOT NULL
+        CONSTRAINT [DF_SalesOrderLines_TaxRatePercent] DEFAULT (0);
+IF COL_LENGTH('dbo.SalesOrderLines', 'TaxAmount') IS NULL
+    ALTER TABLE [dbo].[SalesOrderLines] ADD [TaxAmount] decimal(18,0) NOT NULL
+        CONSTRAINT [DF_SalesOrderLines_TaxAmount] DEFAULT (0);
+IF COL_LENGTH('dbo.SalesOrders', 'TaxAmount') IS NULL
+    ALTER TABLE [dbo].[SalesOrders] ADD [TaxAmount] decimal(18,0) NOT NULL
+        CONSTRAINT [DF_SalesOrders_TaxAmount] DEFAULT (0);
+
+COMMIT TRANSACTION;
+GO
+
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+IF COL_LENGTH('dbo.SalesOrderLines', 'LineTotalAfterTax') IS NULL
+    ALTER TABLE [dbo].[SalesOrderLines] ADD [LineTotalAfterTax] AS ([LineTotal] + [TaxAmount]) PERSISTED;
+IF COL_LENGTH('dbo.SalesOrders', 'TotalAfterTax') IS NULL
+    ALTER TABLE [dbo].[SalesOrders] ADD [TotalAfterTax] AS ([TotalAmount] + [TaxAmount]) PERSISTED;
+
+IF OBJECT_ID(N'dbo.FK_SalesOrderLines_TaxRates_TaxRateId', N'F') IS NULL
+    ALTER TABLE [dbo].[SalesOrderLines] ADD CONSTRAINT [FK_SalesOrderLines_TaxRates_TaxRateId]
+        FOREIGN KEY ([TaxRateId]) REFERENCES [dbo].[TaxRates] ([TaxRateId]);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_SalesOrderLines_TaxRateId')
+    CREATE INDEX [IX_SalesOrderLines_TaxRateId] ON [dbo].[SalesOrderLines] ([TaxRateId]);
+IF OBJECT_ID(N'dbo.CK_SalesOrderLines_Tax', N'C') IS NULL
+    ALTER TABLE [dbo].[SalesOrderLines] ADD CONSTRAINT [CK_SalesOrderLines_Tax]
+        CHECK ([TaxAmount] >= 0 AND [TaxRatePercent] >= 0 AND [TaxRatePercent] <= 100);
+IF OBJECT_ID(N'dbo.CK_SalesOrders_TaxAmount', N'C') IS NULL
+    ALTER TABLE [dbo].[SalesOrders] ADD CONSTRAINT [CK_SalesOrders_TaxAmount] CHECK ([TaxAmount] >= 0);
+GO

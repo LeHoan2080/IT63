@@ -43,8 +43,43 @@ Tài khoản được lưu trong hai bảng `AppUsers` và `AppRoles` theo các 
 
 ## Phạm vi MVP
 
-Luồng nghiệp vụ gồm sách → khách hàng → báo giá → xác nhận thành đơn bán hàng → báo cáo. Kho, tồn kho, thanh toán, thuế, giao hàng và API/JWT chưa thuộc MVP. Giao diện quản trị dùng ngôn ngữ tiếng Việt, VND và múi giờ `Asia/Ho_Chi_Minh`.
+Luồng nghiệp vụ gồm sách → khách hàng → báo giá → xác nhận thành đơn bán hàng → báo cáo. Thanh toán, thuế, giao hàng và API/JWT chưa thuộc MVP.
+
+## Ngành hàng
+
+**Ngành hàng** (`/ProductCategories`) quản lý cây phân loại sản phẩm: mã ngành hàng (duy nhất, chữ in hoa), tên ngành hàng và ngành hàng cấp cha (không được chọn chính nó hoặc ngành hàng con làm cha). Mọi vai trò được xem; chỉ Administrator được thêm/sửa/xóa. Trang chi tiết có smart button **Sản phẩm** dẫn tới danh sách sách thuộc ngành hàng đó, gồm cả ngành hàng con (`/Books?categoryId=…`).
+
+Với database đã có dữ liệu, chạy [database/add-product-categories.sql](./database/add-product-categories.sql): mỗi giá trị "Thể loại" cũ của sách được chuyển thành một ngành hàng gốc (`NH-001`, …) và sách được gắn vào ngành hàng tương ứng.
+
+## Khách hàng và Nhà cung cấp
+
+Khách hàng và nhà cung cấp dùng chung bảng `Customers` (đối tác) với hai cờ `IsCustomer` / `IsSupplier`; phải tích ít nhất một. Đối tác tích cả hai xuất hiện ở cả màn hình **Khách hàng** (`/Customers`) và **Nhà cung cấp** (`/Suppliers`). Đối tác tạo từ màn hình Nhà cung cấp có mã `NCC-…` (dùng chung sequence với `CUS-…`). Đơn bán chỉ chọn được đối tác là khách hàng; phiếu nhập kho chỉ chọn được đối tác là nhà cung cấp.
+
+Với database đã có dữ liệu, chạy [database/add-suppliers.sql](./database/add-suppliers.sql) (sau `add-stock-receipts.sql`). Đối tác hiện có được giữ là khách hàng.
+
+## Kho
+
+- **Nhập kho** (`/StockReceipts`): Administrator, SalesManager và SalesStaff đều tạo được phiếu nhập. Phiếu mới ở trạng thái *Chờ xác nhận*.
+- **Xác nhận phiếu nhập**: chỉ SalesManager (và Administrator) được xác nhận. Khi xác nhận, số lượng trên phiếu được cộng vào tồn kho; mỗi phiếu chỉ được cộng một lần và không hoàn tác được.
+- **Xuất kho bán hàng** (`/StockIssues`): khi đơn bán được xác nhận, hệ thống tự sinh phiếu xuất kho (`XK-000001`) với các dòng sách của đơn, đơn vị tính `Cuốn`.
+  - Cấu hình **Tự động hoàn thành phiếu xuất kho bán hàng** (Quản trị hệ thống → Cấu hình hệ thống, mặc định bật): bật thì phiếu được hoàn thành và trừ tồn ngay; tắt thì phiếu chờ SalesManager (hoặc Administrator) bấm *Hoàn thành xuất kho*.
+  - **Chặn xác nhận đơn khi không đủ tồn**: tồn khả dụng = tồn hiện tại − số lượng đang giữ cho các phiếu xuất chờ hoàn thành (theo đơn vị `Cuốn`). Thiếu bất kỳ sách nào thì đơn không được xác nhận và không sinh phiếu xuất.
+  - Hủy đơn bán đã xác nhận: phiếu xuất kho bị hủy; nếu phiếu đã hoàn thành thì số lượng được hoàn lại tồn kho.
+- **Tồn kho** (`/Inventory`): xem tồn hiện tại theo sản phẩm và đơn vị tính.
+- **Mở lại phiếu kho** (nhập/xuất sai): SalesManager (và Administrator) bấm *Mở lại* trên phiếu đã xác nhận / đã hoàn thành, nhập lý do bắt buộc. Phiếu về trạng thái *Nháp*, tồn kho được hoàn tác (phiếu nhập trừ lại, phiếu xuất cộng trả), rồi bấm *Điều chỉnh* để sửa ngày, ghi chú, dòng sản phẩm và xác nhận / hoàn thành lại.
+  - Không mở lại được phiếu nhập nếu số lượng đã nhập đã bán hoặc đang giữ cho phiếu xuất (tồn khả dụng không đủ để trừ lại).
+  - Phiếu xuất ở trạng thái Nháp vẫn giữ hàng cho đơn bán như phiếu chờ hoàn thành.
+  - Phiếu nhập *Chờ xác nhận* cũng điều chỉnh được (người lập phiếu hoặc quản lý); phiếu *Nháp* chỉ quản lý điều chỉnh. Mỗi lần mở lại/điều chỉnh đều ghi vào nhật ký hệ thống.
+- **Đơn trả hàng bán** (`/SalesReturns`, menu *Đơn trả hàng* dưới *Báo giá / Đơn bán*): bấm *Trả hàng* trên đơn bán đã xác nhận (phiếu xuất đã hoàn thành) để lập đơn trả. Đơn trả dùng chung bảng `SalesOrders` với `OrderType = Return`, liên kết đơn gốc (`OriginalSalesOrderId`), số `TH-000001`, đơn giá lấy theo đơn gốc, bắt buộc nhập lý do trả.
+  - Luồng: Nháp → Chờ duyệt → Đã duyệt (hoặc Đã hủy). Chỉ SalesManager (và Administrator) được duyệt; khi duyệt hệ thống sinh phiếu nhập kho loại *Nhập trả hàng bán* (đã xác nhận) và cộng lại tồn kho.
+  - Không trả vượt số đã bán (trừ các đơn trả khác chưa hủy). Đơn bán đã có đơn trả thì không hủy được; đơn trả đã duyệt và phiếu nhập trả hàng không hủy/mở lại được.
+  - Doanh thu (báo cáo, tổng quan, chi tiết khách hàng) = đơn bán đã xác nhận − đơn trả đã duyệt, tính theo ngày duyệt; sách bán chạy tính theo số lượng thuần.
+- **Thanh trạng thái**: các màn hình chứng từ có trạng thái (đơn bán, phiếu nhập, phiếu xuất) hiển thị thanh trạng thái nằm ngang ở góc phải phía trên.
+
+Với database đã có dữ liệu, chạy [database/add-stock-receipts.sql](./database/add-stock-receipts.sql) để thêm các bảng/cột của phân hệ Kho (`InventoryBalances`, `StockIssues`, `StockIssueLines`, `AppSettings`) mà không xóa dữ liệu. Đơn bán đã xác nhận trước khi nâng cấp không có phiếu xuất kho. Chạy thêm [database/add-stock-reopen.sql](./database/add-stock-reopen.sql) để bổ sung trạng thái *Nháp* cho phiếu kho (tính năng Mở lại). Chạy [database/add-sales-returns.sql](./database/add-sales-returns.sql) để thêm đơn trả hàng bán (loại đơn, đơn gốc, lý do trả, loại phiếu nhập). Chạy [database/add-book-price-history.sql](./database/add-book-price-history.sql) để thêm bảng lịch sử giá bán sách (ghi giá hiện tại làm giá khởi tạo). Chạy [database/add-sales-tax.sql](./database/add-sales-tax.sql) để thêm cấu hình thuế bán hàng và cột thuế trên đơn bán (đơn cũ có thuế = 0). Các phiếu nhập tạo trước khi chạy script sẽ ở trạng thái *Chờ xác nhận*. Giao diện quản trị dùng ngôn ngữ tiếng Việt, VND và múi giờ `Asia/Ho_Chi_Minh`.
 
 ## Dữ liệu kiểm thử
 
 `database/seed-test-data.sql` là file SQL duy nhất để tạo schema và dữ liệu mẫu có tiền tố `TST-` cho tìm kiếm, lọc và phân trang.
+
+`database/seed-demo-data.sql` nạp bộ dữ liệu demo sát thực tế (mỗi loại 20 bản ghi: ngành hàng, sách, khách hàng, nhà cung cấp, phiếu nhập, đơn bán; phiếu xuất và tồn kho tính theo chứng từ). Script chỉ chạy trên database đã xóa dữ liệu nghiệp vụ và cần sẵn các user `admin`, `Hoan123` (SalesManager), `quyen123` (SalesStaff). Thông tin liên hệ trong dữ liệu là giả lập.

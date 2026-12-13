@@ -77,11 +77,25 @@ public class ReportsController : Controller
         IQueryable<SalesOrder> scopedOrders =
             _context.SalesOrders.AsNoTracking();
 
+        // Đơn trả hàng đã duyệt làm giảm doanh thu. Nhân viên: tính các đơn trả của đơn bán do mình tạo.
+        var scopedReturns = _context.SalesOrders
+            .AsNoTracking()
+            .Where(order => order.OrderType == SalesOrder.TypeReturn);
+        scopedOrders = scopedOrders.Where(order => order.OrderType == SalesOrder.TypeSale);
+
         if (!canViewAllOrders)
         {
             scopedOrders = scopedOrders.Where(
                 order => order.CreatedByUserId == userId);
+            scopedReturns = scopedReturns.Where(
+                order => order.OriginalSalesOrder!.CreatedByUserId == userId);
         }
+
+        var confirmedReturnsQuery = scopedReturns.Where(order =>
+            order.Status == "Confirmed" &&
+            order.ConfirmedAt.HasValue &&
+            order.ConfirmedAt.Value >= utcStart &&
+            order.ConfirmedAt.Value < utcEndExclusive);
 
         // Đếm chứng từ theo OrderDate và trạng thái hiện tại.
         var periodOrders = scopedOrders.Where(order =>
@@ -113,19 +127,29 @@ public class ReportsController : Controller
         var salesConfirmedOrderCount =
             await confirmedOrdersQuery.CountAsync();
 
-        var totalSales = await confirmedOrdersQuery
-            .Select(order => (decimal?)order.TotalAmount)
+        var grossSales = await confirmedOrdersQuery
+            .Select(order => (decimal?)order.TotalAfterTax)
             .SumAsync() ?? 0m;
+
+        var returnAmount = await confirmedReturnsQuery
+            .Select(order => (decimal?)order.TotalAfterTax)
+            .SumAsync() ?? 0m;
+
+        var returnCount = await confirmedReturnsQuery.CountAsync();
+
+        // Doanh thu thuần = doanh số đơn bán - giá trị hàng trả đã duyệt (theo ngày duyệt).
+        var totalSales = grossSales - returnAmount;
 
         // Lấy dữ liệu cần thiết trước, sau đó đổi múi giờ và nhóm theo
         // ngày Việt Nam trong bộ nhớ. Tránh nhóm theo ngày UTC.
-        var confirmedOrderDates = await confirmedOrdersQuery
-            .Select(order => new
-            {
-                order.ConfirmedAt,
-                order.TotalAmount
-            })
-            .ToListAsync();
+        // Đơn trả được ghi âm vào ngày duyệt.
+        var confirmedOrderDates = (await confirmedOrdersQuery
+                .Select(order => new { order.ConfirmedAt, TotalAmount = order.TotalAfterTax, IsReturn = false })
+                .ToListAsync())
+            .Concat(await confirmedReturnsQuery
+                .Select(order => new { order.ConfirmedAt, TotalAmount = -order.TotalAfterTax, IsReturn = true })
+                .ToListAsync())
+            .ToList();
 
         var dailySales = confirmedOrderDates
             .Where(order => order.ConfirmedAt.HasValue)
@@ -136,25 +160,28 @@ public class ReportsController : Controller
                         order.ConfirmedAt!.Value,
                         DateTimeKind.Utc),
                     _vietnamTimeZone).Date,
-                order.TotalAmount
+                order.TotalAmount,
+                order.IsReturn
             })
             .GroupBy(order => order.LocalDate)
             .Select(group => new DailySalesReportItem
             {
                 Date = group.Key,
                 TotalSales = group.Sum(item => item.TotalAmount),
-                OrderCount = group.Count()
+                OrderCount = group.Count(item => !item.IsReturn)
             })
             .OrderBy(item => item.Date)
             .ToList();
 
         // Sách bán chạy được tính từ các dòng của đơn đang Confirmed
         // trong khoảng ngày xác nhận đã chọn.
+        // Tính theo số lượng thuần: dòng của đơn trả đã duyệt được trừ đi.
         var topBooks = await (
             from line in _context.SalesOrderLines.AsNoTracking()
-            join order in confirmedOrdersQuery
+            join order in confirmedOrdersQuery.Concat(confirmedReturnsQuery)
                 on line.SalesOrderId equals order.SalesOrderId
-            group line by new
+            let sign = order.OrderType == SalesOrder.TypeReturn ? -1 : 1
+            group new { Quantity = sign * line.Quantity, LineTotal = sign * line.LineTotalAfterTax } by new
             {
                 line.SKUSnapshot,
                 line.BookTitleSnapshot
@@ -176,6 +203,9 @@ public class ReportsController : Controller
             FromDate = startDate,
             ToDate = endDate,
             TotalSales = totalSales,
+            GrossSales = grossSales,
+            ReturnAmount = returnAmount,
+            ReturnCount = returnCount,
             ConfirmedOrderCount = confirmedOrderCount,
             SalesConfirmedOrderCount = salesConfirmedOrderCount,
             DraftCount = draftCount,

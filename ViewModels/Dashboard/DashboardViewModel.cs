@@ -14,7 +14,7 @@ public class DashboardViewModel
 
     public List<DashboardTopBookViewModel> TopBooks { get; set; } = [];
 
-    public List<DashboardRecentOrderViewModel> RecentOrders { get; set; } = [];
+    public RevenueChartViewModel RevenueChart { get; set; } = new();
 }
 
 public class DashboardTopBookViewModel
@@ -28,17 +28,41 @@ public class DashboardTopBookViewModel
     public decimal TotalSales { get; set; }
 }
 
-public class DashboardRecentOrderViewModel
+
+// Biểu đồ cột doanh thu thuần theo chiều phân tích (ngành hàng / khách hàng / sách).
+public class RevenueChartViewModel
 {
-    public long SalesOrderId { get; set; }
+    public const string ByCategory = "category";
+    public const string ByCustomer = "customer";
+    public const string ByBook = "book";
 
-    public string OrderNumber { get; set; } = string.Empty;
+    public string GroupBy { get; set; } = ByCategory;
+    public DateTime FromDate { get; set; }
+    public DateTime ToDate { get; set; }
+    public int Top { get; set; } = 10;
+    public long? CategoryId { get; set; }
+    public string? CategoryPath { get; set; }
+    public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> CategoryOptions { get; set; } = [];
+    public List<RevenueChartItem> Items { get; set; } = [];
 
-    public string CustomerName { get; set; } = string.Empty;
+    // Tổng doanh thu thuần của mọi mục (kể cả các mục ngoài top).
+    public decimal Total { get; set; }
+    public int OtherCount { get; set; }
+    public decimal OtherAmount { get; set; }
 
-    public string Status { get; set; } = string.Empty;
+    public string DimensionLabel => GroupBy switch
+    {
+        ByCustomer => "khách hàng",
+        ByBook => "sách",
+        _ => "ngành hàng"
+    };
+}
 
-    public DateTime OrderDate { get; set; }
-
-    public decimal TotalAmount { get; set; }
+public class RevenueChartItem
+{
+    public long? Id { get; set; }
+    public string Label { get; set; } = string.Empty;
+    public string? Code { get; set; }
+    public decimal Amount { get; set; }
+    public int Quantity { get; set; }
 }

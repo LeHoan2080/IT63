@@ -1,0 +1,122 @@
+@model StockIssueListViewModel
+
+@{
+    ViewData["Title"] = "Kho - Xuất kho bán hàng";
+
+    string GetStatusText(string status) => DocumentStatus.IssueLabel(status);
+
+    string GetStatusClass(string status) => DocumentStatus.BadgeClass(status);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <div class="text-muted small mb-1">Kho</div>
+        <h1 class="page-title mb-1">Xuất kho bán hàng</h1>
+        <p class="text-muted mb-0">
+            Phiếu xuất kho được sinh tự động khi đơn bán được xác nhận.
+            @(Model.AutoCompleteEnabled
+                ? "Tự động hoàn thành đang bật: phiếu được trừ tồn ngay khi xác nhận đơn."
+                : "Tự động hoàn thành đang tắt: quản lý bán hàng hoàn thành phiếu để trừ tồn.")
+        </p>
+    </div>
+    <a asp-controller="Inventory" asp-action="Index" class="btn btn-outline-secondary">Xem tồn kho</a>
+</div>
+
+<section class="card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Tìm kiếm và bộ lọc</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+            <div class="col-12 col-lg-4">
+                <label for="searchTerm" class="form-label">Từ khóa</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
+                       class="form-control" placeholder="Số phiếu, số đơn bán, khách hàng, mã hoặc tên sản phẩm" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="status" class="form-label">Trạng thái</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="Draft" selected="@(Model.Status == "Draft")">Nháp</option>
+                    <option value="Pending" selected="@(Model.Status == "Pending")">Chờ hoàn thành</option>
+                    <option value="Completed" selected="@(Model.Status == "Completed")">Đã hoàn thành</option>
+                    <option value="Cancelled" selected="@(Model.Status == "Cancelled")">Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="fromDate" class="form-label">Từ ngày</label>
+                <input id="fromDate" name="fromDate" type="date" class="form-control"
+                       value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="toDate" class="form-label">Đến ngày</label>
+                <input id="toDate" name="toDate" type="date" class="form-control"
+                       value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-6 col-lg-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Danh sách phiếu xuất kho</h2>
+        <span class="text-muted small">@Model.TotalItems bản ghi</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Số phiếu</th>
+                    <th>Ngày xuất kho</th>
+                    <th>Đơn bán</th>
+                    <th>Đơn vị nhận</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Số mặt hàng</th>
+                    <th class="text-end">Tổng số lượng</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Issues.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            Chưa có phiếu xuất kho phù hợp với bộ lọc.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var issue in Model.Issues)
+                    {
+                        <tr>
+                            <td class="text-nowrap fw-semibold">@issue.IssueNumber</td>
+                            <td class="text-nowrap">@issue.IssueDate.ToString("dd/MM/yyyy")</td>
+                            <td class="text-nowrap">@issue.OrderNumber</td>
+                            <td>@issue.CustomerName</td>
+                            <td>
+                                <span class="status-badge @GetStatusClass(issue.Status)">@GetStatusText(issue.Status)</span>
+                            </td>
+                            <td class="text-end">@issue.LineCount.ToString("N0")</td>
+                            <td class="text-end">@issue.TotalQuantity.ToString("N0")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@issue.StockIssueId"
+                                   class="btn btn-sm btn-outline-secondary">Xem</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (ViewData["Pagination"] is PaginationViewModel pagination)
+    {
+        <div class="card-body border-top">
+            @await Html.PartialAsync("_Pagination", pagination)
+        </div>
+    }
+</section>

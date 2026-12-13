@@ -9,7 +9,10 @@ public enum SqlServerSequence
 {
     BookCode,
     CustomerCode,
-    SalesOrderNumber
+    SalesOrderNumber,
+    StockReceiptNumber,
+    StockIssueNumber,
+    SalesReturnNumber
 }
 
 public static class SqlServerSequenceExtensions
@@ -24,6 +27,9 @@ public static class SqlServerSequenceExtensions
             SqlServerSequence.BookCode => "BookCodeSequence",
             SqlServerSequence.CustomerCode => "CustomerCodeSequence",
             SqlServerSequence.SalesOrderNumber => "SalesOrderNumberSequence",
+            SqlServerSequence.StockReceiptNumber => "StockReceiptNumberSequence",
+            SqlServerSequence.StockIssueNumber => "StockIssueNumberSequence",
+            SqlServerSequence.SalesReturnNumber => "SalesReturnNumberSequence",
             _ => throw new ArgumentOutOfRangeException(nameof(sequence))
         };
 

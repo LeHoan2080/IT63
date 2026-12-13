@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#714b67" />
+    <meta name="theme-color" content="#1f665c" />
     <title>@ViewData["Title"] - Book Sales</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -14,6 +14,24 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        <a class="skip-link" href="#main-content">Bá» qua menu, tá»i ná»i dung chÃ­nh</a>
+        <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
+            <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol>
+            <symbol id="i-orders" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+            <symbol id="i-return" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+            <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4.13a4 4 0 0 1 0 7.75M22 21a7 7 0 0 0-4-6.3"/></symbol>
+            <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+            <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+            <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></symbol>
+            <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></symbol>
+            <symbol id="i-inbound" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v3h16v-3"/></symbol>
+            <symbol id="i-outbound" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 17v3h16v-3"/></symbol>
+            <symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M3 8 12 3l9 5v13H3z"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></symbol>
+            <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+            <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+            <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+            <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+        </svg>
         <div class="app-shell">
             <aside class="app-sidebar" id="appSidebar">
                 <a asp-controller="Home" asp-action="Index" class="brand-lockup">
@@ -28,29 +46,65 @@
                     <div class="sidebar-section-label">KHÔNG GIAN LÀM VIỆC</div>
                     <a asp-controller="Home" asp-action="Index"
                        class="sidebar-link @(currentController == "Home" ? "active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">⌂</span> Tổng quan
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-home"/></svg> Tổng quan
                     </a>
 
                     <div class="sidebar-section-label">BÁN HÀNG</div>
                     <a asp-controller="Sales" asp-action="Index"
                        class="sidebar-link @(currentController == "Sales" ? "active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">▤</span> Báo giá / Đơn bán
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-orders"/></svg> Báo giá / Đơn bán
+                    </a>
+                    <a asp-controller="SalesReturns" asp-action="Index"
+                       class="sidebar-link sidebar-sublink @(currentController == "SalesReturns" ? "active" : "")">
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-return"/></svg> Đơn trả hàng
                     </a>
                     <a asp-controller="Customers" asp-action="Index"
                        class="sidebar-link @(currentController == "Customers" ? "active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">♙</span> Khách hàng
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-users"/></svg> Khách hàng
                     </a>
+                    @if (User.IsInRole("Administrator") || User.IsInRole("SalesManager"))
+                    {
+                    <a asp-controller="Suppliers" asp-action="Index"
+                       class="sidebar-link @(currentController == "Suppliers" ? "active" : "")">
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-truck"/></svg> Nhà cung cấp
+                    </a>
+                    }
 
                     <div class="sidebar-section-label">DANH MỤC</div>
                     <a asp-controller="Books" asp-action="Index"
                        class="sidebar-link @(currentController == "Books" ? "active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">▣</span> Sách
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-book"/></svg> Sách
+                    </a>
+                    <a asp-controller="ProductCategories" asp-action="Index"
+                       class="sidebar-link @(currentController == "ProductCategories" ? "active" : "")">
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-layers"/></svg> Ngành hàng
+                    </a>
+                    @if (User.IsInRole("Administrator") || User.IsInRole("SalesManager"))
+                    {
+                        <a asp-controller="TaxRates" asp-action="Index"
+                           class="sidebar-link @(currentController == "TaxRates" ? "active" : "")">
+                            <svg class="sidebar-icon" aria-hidden="true"><use href="#i-percent"/></svg> Thuế bán hàng
+                        </a>
+                    }
+
+                    <div class="sidebar-section-label">KHO</div>
+                    <a asp-controller="StockReceipts" asp-action="Index"
+                       class="sidebar-link @(currentController == "StockReceipts" ? "active" : "")">
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-inbound"/></svg> Nhập kho
+                    </a>
+                    <a asp-controller="StockIssues" asp-action="Index"
+                       class="sidebar-link @(currentController == "StockIssues" ? "active" : "")">
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-outbound"/></svg> Xuất kho bán hàng
+                    </a>
+                    <a asp-controller="Inventory" asp-action="Index"
+                       class="sidebar-link @(currentController == "Inventory" ? "active" : "")">
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-warehouse"/></svg> Tồn kho
                     </a>
 
                     <div class="sidebar-section-label">PHÂN TÍCH</div>
                     <a asp-controller="Reports" asp-action="Index"
                        class="sidebar-link @(currentController == "Reports" ? "active" : "")">
-                        <span class="sidebar-icon" aria-hidden="true">▥</span> Báo cáo
+                        <svg class="sidebar-icon" aria-hidden="true"><use href="#i-chart"/></svg> Báo cáo
                     </a>
 
                     @if (User.IsInRole("Administrator"))
@@ -58,15 +112,15 @@
                         <div class="sidebar-section-label">CẤU HÌNH</div>
                         <a asp-controller="Admin" asp-action="Index"
                            class="sidebar-link @(currentController == "Admin" ? "active" : "")">
-                            <span class="sidebar-icon" aria-hidden="true">⚙</span> Quản trị hệ thống
+                            <svg class="sidebar-icon" aria-hidden="true"><use href="#i-settings"/></svg> Quản trị hệ thống
                         </a>
                         <a asp-controller="Users" asp-action="Index"
                            class="sidebar-link @(currentController == "Users" ? "active" : "")">
-                            <span class="sidebar-icon" aria-hidden="true">⚙</span> Người dùng
+                            <svg class="sidebar-icon" aria-hidden="true"><use href="#i-user"/></svg> Người dùng
                         </a>
                         <a asp-controller="AuditLogs" asp-action="Index"
                            class="sidebar-link @(currentController == "AuditLogs" ? "active" : "")">
-                            <span class="sidebar-icon" aria-hidden="true">◷</span> Nhật ký thao tác
+                            <svg class="sidebar-icon" aria-hidden="true"><use href="#i-history"/></svg> Nhật ký thao tác
                         </a>
                     }
                 </nav>
@@ -103,11 +157,18 @@
                     </div>
                 </header>
 
-                <main class="app-content" role="main">
+                <main class="app-content" id="main-content" role="main" tabindex="-1">
                     @if (TempData["SuccessMessage"] is string successMessage)
                     {
                         <div class="alert alert-success alert-dismissible fade show app-alert" role="alert">
                             @successMessage
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                        </div>
+                    }
+                    @if (TempData["WarningMessage"] is string warningMessage)
+                    {
+                        <div class="alert alert-warning alert-dismissible fade show app-alert" role="alert">
+                            @warningMessage
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
                         </div>
                     }
@@ -134,6 +195,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/searchable-select.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

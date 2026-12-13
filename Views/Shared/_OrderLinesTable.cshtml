@@ -1,0 +1,53 @@
+@model BookSalesCore.Models.Entities.SalesOrder
+@* Bảng dòng sản phẩm (dùng chung cho đơn bán và đơn trả): thuế từng dòng, thành tiền sau thuế và tổng. *@
+@{
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var isReturn = Model.OrderType == BookSalesCore.Models.Entities.SalesOrder.TypeReturn;
+    var sign = isReturn ? "−" : "";
+}
+<div class="table-responsive">
+    <table class="table app-table align-middle mb-0">
+        <thead>
+            <tr>
+                <th>Mã sách</th>
+                <th>Tên sách</th>
+                <th class="text-end">Số lượng</th>
+                <th class="text-end">Đơn giá</th>
+                <th class="text-end">Thành tiền</th>
+                <th class="text-end">Thuế</th>
+                <th class="text-end">Thành tiền sau thuế</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Model.Lines.OrderBy(l => l.SalesOrderLineId))
+            {
+                <tr>
+                    <td><a asp-controller="Books" asp-action="Details" asp-route-id="@line.BookId">@line.SKUSnapshot</a></td>
+                    <td>@line.BookTitleSnapshot</td>
+                    <td class="text-end">@line.Quantity.ToString("N0", culture)</td>
+                    <td class="text-end text-nowrap">@line.UnitPrice.ToString("N0", culture) ₫</td>
+                    <td class="text-end text-nowrap">@line.LineTotal.ToString("N0", culture) ₫</td>
+                    <td class="text-end text-nowrap">
+                        <div>@(line.TaxCodeSnapshot ?? "—") · @BookSalesCore.Services.SalesTax.FormatRate(line.TaxRatePercent)</div>
+                        <div class="small text-muted">@line.TaxAmount.ToString("N0", culture) ₫</div>
+                    </td>
+                    <td class="text-end text-nowrap fw-semibold">@line.LineTotalAfterTax.ToString("N0", culture) ₫</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="6" class="text-end">Tổng trước thuế</td>
+                <td class="text-end text-nowrap">@sign@Model.TotalAmount.ToString("N0", culture) ₫</td>
+            </tr>
+            <tr>
+                <td colspan="6" class="text-end">Tiền thuế</td>
+                <td class="text-end text-nowrap">@sign@Model.TaxAmount.ToString("N0", culture) ₫</td>
+            </tr>
+            <tr class="fw-semibold">
+                <td colspan="6" class="text-end">@(isReturn ? "Tổng giá trị trả sau thuế" : "Tổng sau thuế")</td>
+                <td class="text-end text-nowrap @(isReturn ? "text-danger" : "")">@sign@Model.TotalAfterTax.ToString("N0", culture) ₫</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

@@ -44,6 +44,8 @@
             <span asp-validation-for="Address" class="text-danger"></span>
         </div>
 
+        <partial name="_PartnerTypeFields" model="Model" />
+
         @if (User.IsInRole("Administrator"))
         {
             <div class="form-check mt-3">

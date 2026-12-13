@@ -1,0 +1,174 @@
+@model StockReceiptDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Phiếu nhập kho {Model.ReceiptNumber}";
+    var isDraft = Model.Status == "Draft";
+    var isOpen = Model.Status is "Draft" or "Pending";
+    var reopenModal = new ReopenModalViewModel
+    {
+        Controller = "StockReceipts",
+        Id = Model.StockReceiptId,
+        DocumentNumber = Model.ReceiptNumber,
+        Warning = "Phiếu sẽ chuyển về trạng thái Nháp và số lượng trên phiếu bị trừ lại khỏi tồn kho. Không mở lại được nếu hàng đã bán hoặc đang giữ cho phiếu xuất kho."
+    };
+}
+
+<div class="page-heading align-items-start">
+    <div>
+        <div class="eyebrow">Kho / Nhập kho / Chi tiết</div>
+        <h1 class="page-title mb-1">Phiếu nhập kho @Model.ReceiptNumber</h1>
+        <p class="text-muted mb-0">Tạo lúc @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")@(Model.CreatedBy is null ? "" : $" bởi {Model.CreatedBy}")</p>
+    </div>
+    <div class="page-actions">
+        <div class="page-actions-buttons">
+            @if (Model.CanEdit)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.StockReceiptId" class="btn btn-outline-primary">Điều chỉnh</a>
+            }
+            @if (Model.CanConfirm)
+            {
+                <form asp-action="Confirm" asp-route-id="@Model.StockReceiptId" method="post"
+                      onsubmit="return confirm('Xác nhận phiếu @Model.ReceiptNumber? Số lượng trên phiếu sẽ được cộng vào tồn kho.');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary">Xác nhận nhập kho</button>
+                </form>
+            }
+            @if (Model.CanReopen)
+            {
+                <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reopenModal">Mở lại</button>
+            }
+            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
+        </div>
+    </div>
+</div>
+
+@if (isDraft)
+{
+    <div class="alert alert-warning" role="status">
+        <strong>Phiếu đã được mở lại để điều chỉnh</strong> và chưa tính vào tồn kho.
+        @if (Model.LastReopen is not null)
+        {
+            <span>Mở lại lúc @Model.LastReopen.ReopenedAt.ToString("dd/MM/yyyy HH:mm")@(Model.LastReopen.ReopenedBy is null ? "" : $" bởi {Model.LastReopen.ReopenedBy}")@(string.IsNullOrWhiteSpace(Model.LastReopen.Reason) ? "" : $". Lý do: {Model.LastReopen.Reason}").</span>
+        }
+        @if (Model.CanConfirm)
+        {
+            <span>Điều chỉnh xong thì bấm "Xác nhận nhập kho" để cộng lại vào tồn kho.</span>
+        }
+    </div>
+}
+else if (isOpen && !Model.CanConfirm)
+{
+    <div class="alert alert-info" role="status">
+        Phiếu đang chờ quản lý bán hàng xác nhận. Tồn kho chỉ tăng sau khi phiếu được xác nhận.
+    </div>
+}
+
+<section class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0">Thông tin nhập kho</h2>
+        <partial name="_StatusBar" model="DocumentStatus.ReceiptBar(Model.Status)" />
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Trạng thái</dt>
+            <dd class="col-sm-9">
+                @switch (Model.Status)
+                {
+                    case "Draft":
+                        <text>Nháp (đã mở lại), chưa cộng vào tồn kho</text>
+                        break;
+                    case "Pending":
+                        <text>Chờ xác nhận, chưa cộng vào tồn kho</text>
+                        break;
+                    default:
+                        <text>Đã xác nhận@(Model.ConfirmedAt.HasValue ? $" lúc {Model.ConfirmedAt.Value:dd/MM/yyyy HH:mm}" : "")@(Model.ConfirmedBy is null ? "" : $" bởi {Model.ConfirmedBy}"), đã cộng vào tồn kho</text>
+                        break;
+                }
+            </dd>
+            <dt class="col-sm-3">Loại phiếu</dt>
+            <dd class="col-sm-9">
+                <span class="badge @(Model.IsSalesReturn ? "text-bg-warning" : "text-bg-light border")">@DocumentStatus.ReceiptTypeLabel(Model.ReceiptType)</span>
+            </dd>
+            @if (Model.IsSalesReturn)
+            {
+                <dt class="col-sm-3">Đơn trả hàng</dt>
+                <dd class="col-sm-9">
+                    <a asp-controller="SalesReturns" asp-action="Details" asp-route-id="@Model.SalesReturnId" class="fw-semibold">@Model.SalesReturnNumber</a>
+                    @if (Model.OriginalSalesOrderId.HasValue)
+                    {
+                        <span class="text-muted"> · trả cho đơn bán </span>
+                        <a asp-controller="Sales" asp-action="Details" asp-route-id="@Model.OriginalSalesOrderId">@Model.OriginalOrderNumber</a>
+                    }
+                </dd>
+            }
+            <dt class="col-sm-3">Ngày nhập kho</dt>
+            <dd class="col-sm-9">@Model.ReceiptDate.ToString("dd/MM/yyyy")</dd>
+            <dt class="col-sm-3">@(Model.IsSalesReturn ? "Khách hàng trả" : "Nhà cung cấp")</dt>
+            <dd class="col-sm-9">
+                @if (Model.SupplierId.HasValue && (User.IsInRole("Administrator") || User.IsInRole("SalesManager")))
+                {
+                    <a asp-controller="Suppliers" asp-action="Details" asp-route-id="@Model.SupplierId">@Model.SupplierName</a>
+                    <span class="text-muted small ms-1">@Model.SupplierCode</span>
+                }
+                else
+                {
+                    @Model.SupplierName
+                }
+            </dd>
+            @if (Model.SupplierId.HasValue)
+            {
+                <dt class="col-sm-3">Liên hệ NCC</dt>
+                <dd class="col-sm-9">
+                    @(Model.SupplierPhone ?? "—")@(string.IsNullOrWhiteSpace(Model.SupplierAddress) ? "" : $" · {Model.SupplierAddress}")
+                </dd>
+            }
+            <dt class="col-sm-3">Ghi chú</dt>
+            <dd class="col-sm-9 mb-0">@(Model.Note ?? "—")</dd>
+        </dl>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Danh sách sản phẩm nhập kho</h2>
+        <span class="text-muted small">@Model.Lines.Count sản phẩm</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">STT</th>
+                    <th>Mã sản phẩm</th>
+                    <th>Tên sản phẩm</th>
+                    <th class="text-end">Số lượng</th>
+                    <th>Đơn vị tính</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var i = 0; i < Model.Lines.Count; i++)
+                {
+                    var line = Model.Lines[i];
+                    <tr>
+                        <td>@(i + 1)</td>
+                        <td class="text-nowrap fw-semibold"><a asp-controller="Books" asp-action="Details" asp-route-id="@line.BookId">@line.SKU</a></td>
+                        <td>@line.BookTitle</td>
+                        <td class="text-end">@line.Quantity.ToString("N0")</td>
+                        <td>@line.Unit</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="3" class="text-end">Tổng số lượng</th>
+                    <th class="text-end">@Model.Lines.Sum(l => l.Quantity).ToString("N0")</th>
+                    <th></th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+@if (Model.CanReopen)
+{
+    <partial name="_ReopenModal" model="reopenModal" />
+}

@@ -1,0 +1,166 @@
+@model SalesReturnFormViewModel
+
+@{
+    var isEdit = Model.SalesReturnId.HasValue;
+    ViewData["Title"] = isEdit ? $"Sửa đơn trả {Model.OrderNumber}" : $"Trả hàng cho {Model.OriginalOrderNumber}";
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var statusBar = DocumentStatus.ReturnBar(Model.Status);
+}
+
+<section class="page-heading align-items-start">
+    <div>
+        <div class="eyebrow">
+            <a asp-controller="SalesReturns" asp-action="Index">Đơn trả hàng</a>
+            / @(isEdit ? Model.OrderNumber : "Tạo mới")
+        </div>
+        <h1 class="page-title">@(isEdit ? $"Sửa đơn trả hàng {Model.OrderNumber}" : "Tạo đơn trả hàng")</h1>
+        <p class="page-subtitle">
+            Trả hàng cho đơn bán
+            <a asp-controller="Sales" asp-action="Details" asp-route-id="@Model.OriginalSalesOrderId">@Model.OriginalOrderNumber</a>
+            · Khách hàng <strong>@Model.CustomerName</strong>
+        </p>
+    </div>
+</section>
+
+<form asp-action="@(isEdit ? "Edit" : "Create")"
+      asp-route-id="@Model.SalesReturnId"
+      asp-route-originalId="@(isEdit ? null : Model.OriginalSalesOrderId)"
+      method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-3"></div>
+
+    <div class="row g-3">
+        <div class="col-xl-8">
+            <section class="app-panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2 class="panel-title">Sách trả lại</h2>
+                        <p class="panel-caption">
+                            Đơn giá lấy theo đơn bán gốc. Nhập 0 cho sách khách không trả.
+                            Không trả vượt số lượng còn được trả (đã trừ các đơn trả khác chưa hủy).
+                        </p>
+                    </div>
+                    <partial name="_StatusBar" model="statusBar" />
+                </div>
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0" id="return-lines">
+                        <thead>
+                            <tr>
+                                <th>Mã sách</th>
+                                <th>Tên sách</th>
+                                <th class="text-end">Đã bán</th>
+                                <th class="text-end">Còn được trả</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end" style="width: 130px">Số lượng trả</th>
+                                <th class="text-end">Thành tiền</th>
+                                <th class="text-end">Thuế</th>
+                                <th class="text-end">Thành tiền sau thuế</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (var i = 0; i < Model.Lines.Count; i++)
+                            {
+                                var line = Model.Lines[i];
+                                <tr>
+                                    <td class="text-nowrap">@line.SKU</td>
+                                    <td>@line.BookTitle</td>
+                                    <td class="text-end">@line.SoldQuantity.ToString("N0", culture)</td>
+                                    <td class="text-end">@line.ReturnableQuantity.ToString("N0", culture)</td>
+                                    <td class="text-end text-nowrap">@line.UnitPrice.ToString("N0", culture) ₫</td>
+                                    <td class="text-end">
+                                        <input type="hidden" name="Lines[@i].BookId" value="@line.BookId" />
+                                        <input type="number" name="Lines[@i].Quantity" value="@line.Quantity"
+                                               min="0" max="@line.ReturnableQuantity" step="1"
+                                               class="form-control form-control-sm text-end return-qty"
+                                               data-price="@line.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                               data-tax-rate="@line.TaxRatePercent.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                               aria-label="Số lượng trả @line.SKU" />
+                                    </td>
+                                    <td class="text-end text-nowrap return-line-total"></td>
+                                    <td class="text-end text-nowrap">
+                                        <div>@(line.TaxCode ?? "—") · @BookSalesCore.Services.SalesTax.FormatRate(line.TaxRatePercent)</div>
+                                        <div class="small text-muted return-line-tax"></div>
+                                    </td>
+                                    <td class="text-end text-nowrap fw-semibold return-line-after-tax"></td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="8" class="text-end">Tổng trước thuế</td>
+                                <td class="text-end text-nowrap" id="return-total"></td>
+                            </tr>
+                            <tr>
+                                <td colspan="8" class="text-end">Tiền thuế</td>
+                                <td class="text-end text-nowrap" id="return-tax"></td>
+                            </tr>
+                            <tr class="fw-semibold">
+                                <td colspan="8" class="text-end">Tổng giá trị trả sau thuế (giảm doanh thu)</td>
+                                <td class="text-end text-nowrap" id="return-total-after-tax"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-xl-4">
+            <section class="app-panel">
+                <div class="mb-3">
+                    <label asp-for="ReturnReason" class="form-label">Lý do trả hàng <span class="text-danger">*</span></label>
+                    <textarea asp-for="ReturnReason" class="form-control" rows="4" maxlength="500"
+                              placeholder="Ví dụ: Sách lỗi in, khách đặt nhầm tựa, giao thừa số lượng..."></textarea>
+                    <span asp-validation-for="ReturnReason" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Note" class="form-label"></label>
+                    <textarea asp-for="Note" class="form-control" rows="3" maxlength="1000"></textarea>
+                    <span asp-validation-for="Note" class="text-danger small"></span>
+                </div>
+                <p class="small text-muted">
+                    Đơn trả phải được <strong>quản lý bán hàng duyệt</strong> thì mới sinh phiếu nhập kho và cộng lại tồn.
+                </p>
+                <div class="d-grid gap-2">
+                    <button type="submit" name="SubmitForApproval" value="true" class="btn btn-primary">Lưu và gửi duyệt</button>
+                    <button type="submit" name="SubmitForApproval" value="false" class="btn btn-outline-primary">Lưu nháp</button>
+                    @if (isEdit)
+                    {
+                        <a asp-action="Details" asp-route-id="@Model.SalesReturnId" class="btn btn-outline-secondary">Hủy</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Sales" asp-action="Details" asp-route-id="@Model.OriginalSalesOrderId" class="btn btn-outline-secondary">Hủy</a>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const fmt = new Intl.NumberFormat('vi-VN');
+            const inputs = document.querySelectorAll('.return-qty');
+            function recalc() {
+                let total = 0;
+                let totalTax = 0;
+                inputs.forEach(function (input) {
+                    const qty = Math.max(0, parseInt(input.value, 10) || 0);
+                    const lineTotal = qty * parseFloat(input.dataset.price);
+                    const tax = Math.round(lineTotal * (parseFloat(input.dataset.taxRate) || 0) / 100);
+                    total += lineTotal;
+                    totalTax += tax;
+                    const row = input.closest('tr');
+                    row.querySelector('.return-line-total').textContent = fmt.format(lineTotal) + ' ₫';
+                    row.querySelector('.return-line-tax').textContent = 'Thuế: ' + fmt.format(tax) + ' ₫';
+                    row.querySelector('.return-line-after-tax').textContent = fmt.format(lineTotal + tax) + ' ₫';
+                });
+                document.getElementById('return-total').textContent = fmt.format(total) + ' ₫';
+                document.getElementById('return-tax').textContent = fmt.format(totalTax) + ' ₫';
+                document.getElementById('return-total-after-tax').textContent = fmt.format(total + totalTax) + ' ₫';
+            }
+            inputs.forEach(function (input) { input.addEventListener('input', recalc); });
+            recalc();
+        })();
+    </script>
+}

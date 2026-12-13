@@ -2,9 +2,10 @@
 
 @{
     ViewData["Title"] = "Sửa báo giá";
+    var draftStatusBar = DocumentStatus.SalesOrderBar("Draft");
 }
 
-<section class="page-heading">
+<section class="page-heading align-items-start">
     <div>
         <div class="eyebrow">Bán hàng / Báo giá / @Model.OrderNumber</div>
         <h1 class="page-title">Sửa báo giá</h1>
@@ -25,11 +26,15 @@
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
     <section class="app-panel mb-3">
-        <h2 class="panel-title mb-3">Thông tin khách hàng</h2>
+        <div class="panel-heading">
+            <h2 class="panel-title">Thông tin khách hàng</h2>
+            @* Chỉ chứng từ nháp mới mở được màn hình sửa. *@
+            <partial name="_StatusBar" model="draftStatusBar" />
+        </div>
         <div class="row g-3">
             <div class="col-lg-6">
                 <label asp-for="CustomerId" class="form-label"></label>
-                <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select">
+                <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select" data-searchable data-detail-url="@Url.Action("Details", "Customers")">
                     <option value="">-- Chọn khách hàng --</option>
                 </select>
                 <span asp-validation-for="CustomerId" class="text-danger"></span>
@@ -48,7 +53,6 @@
                 <h2 class="panel-title">Dòng sản phẩm</h2>
                 <p class="panel-caption">Tổng tiền sẽ được máy chủ tính lại khi lưu.</p>
             </div>
-            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">＋ Thêm dòng</button>
         </div>
 
         <div class="table-responsive">
@@ -57,8 +61,10 @@
                     <tr>
                         <th style="min-width: 260px;">Sách</th>
                         <th style="width: 130px;">Số lượng</th>
-                        <th class="text-end" style="width: 170px;">Đơn giá</th>
-                        <th class="text-end" style="width: 170px;">Thành tiền</th>
+                        <th class="text-end" style="width: 140px;">Đơn giá</th>
+                        <th class="text-end" style="width: 150px;">Thành tiền</th>
+                        <th style="width: 190px;">Thuế</th>
+                        <th class="text-end" style="width: 170px;">Thành tiền sau thuế</th>
                         <th style="width: 60px;"></th>
                     </tr>
                 </thead>
@@ -66,13 +72,16 @@
                     @for (var i = 0; i < Model.Lines.Count; i++)
                     {
                         <tr class="order-line"
-                            data-existing-price="@Model.Lines[i].UnitPricePreview?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                            data-existing-price="@Model.Lines[i].UnitPricePreview?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                            data-existing-tax-rate="@Model.Lines[i].TaxRatePreview?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                             <td>
                                 <input name="Lines[@i].ExistingLineId" type="hidden"
                                        value="@Model.Lines[i].ExistingLineId" class="existing-line-id" />
                                 <input name="Lines[@i].OriginalBookId" type="hidden"
                                        value="@Model.Lines[i].OriginalBookId" class="original-book-id" />
-                                <select name="Lines[@i].BookId" class="form-select book-select" required>
+                                <input name="Lines[@i].OriginalTaxRateId" type="hidden"
+                                       value="@Model.Lines[i].OriginalTaxRateId" class="original-tax-id" />
+                                <select name="Lines[@i].BookId" class="form-select book-select" required data-searchable data-detail-url="@Url.Action("Details", "Books")">
                                     <option value="">-- Chọn sách --</option>
                                     @foreach (var book in Model.Books)
                                     {
@@ -93,6 +102,21 @@
                             <td class="text-end text-nowrap unit-price">—</td>
                             <td class="text-end text-nowrap line-total">—</td>
                             <td>
+                                <select name="Lines[@i].TaxRateId" class="form-select tax-select" aria-label="Thuế">
+                                    <option value="" data-rate="0">Không áp thuế</option>
+                                    @foreach (var tax in Model.TaxRates)
+                                    {
+                                        <option value="@tax.TaxRateId"
+                                                data-rate="@tax.RatePercent.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                                selected="@(tax.TaxRateId == Model.Lines[i].TaxRateId)">
+                                            @tax.TaxCode · @BookSalesCore.Services.SalesTax.FormatRate(tax.RatePercent)@(tax.IsActive ? "" : " (ngừng)")
+                                        </option>
+                                    }
+                                </select>
+                                <div class="small text-muted mt-1 tax-amount">—</div>
+                            </td>
+                            <td class="text-end text-nowrap fw-semibold line-total-after-tax">—</td>
+                            <td>
                                 <button type="button" class="btn btn-sm btn-outline-danger remove-line"
                                         aria-label="Xóa dòng sách">×</button>
                             </td>
@@ -101,10 +125,21 @@
                 </tbody>
             </table>
         </div>
+        <div class="add-line-row">
+            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">＋ Thêm dòng</button>
+        </div>
         <span asp-validation-for="Lines" class="text-danger d-block mt-2"></span>
         <div class="order-total">
             <span>Tổng trước thuế</span>
             <strong id="orderTotal">0 ₫</strong>
+        </div>
+        <div class="order-total">
+            <span>Tiền thuế</span>
+            <strong id="orderTax">0 ₫</strong>
+        </div>
+        <div class="order-total order-total-grand">
+            <span>Tổng sau thuế</span>
+            <strong id="orderTotalAfterTax">0 ₫</strong>
         </div>
     </section>
 
@@ -124,13 +159,27 @@
             const formatter = new Intl.NumberFormat("vi-VN");
             function renumber() {
                 lines.querySelectorAll(".order-line").forEach((row, index) => {
-                    row.querySelectorAll("input, select").forEach((input) => {
+                    row.querySelectorAll("input[name], select[name]").forEach((input) => {
                         input.name = `Lines[${index}].${input.name.split(".").pop()}`;
                     });
                 });
             }
+            const defaultTaxId = "@Model.DefaultTaxRateId";
+
+            // % thuế của dòng: dòng cũ giữ nguyên loại thuế thì dùng % đã lưu trên đơn.
+            function taxRateOf(row) {
+                const select = row.querySelector(".tax-select");
+                const keepsOld = row.querySelector(".existing-line-id").value &&
+                    select.value === row.querySelector(".original-tax-id").value &&
+                    (row.dataset.existingTaxRate ?? "") !== "";
+                return keepsOld
+                    ? Number(row.dataset.existingTaxRate)
+                    : Number(select.selectedOptions[0]?.dataset.rate) || 0;
+            }
+
             function updateTotals() {
                 let total = 0;
+                let totalTax = 0;
                 lines.querySelectorAll(".order-line").forEach((row) => {
                     const select = row.querySelector(".book-select");
                     const quantity = Number(row.querySelector(".quantity-input").value) || 0;
@@ -144,10 +193,20 @@
                         Number.isFinite(price) ? `${formatter.format(price)} ₫` : "—";
                     row.querySelector(".line-total").textContent =
                         Number.isFinite(price) ? `${formatter.format(lineTotal)} ₫` : "—";
+                    const tax = Number.isFinite(price) ? Math.round(lineTotal * taxRateOf(row) / 100) : 0;
+                    row.querySelector(".tax-amount").textContent =
+                        Number.isFinite(price) ? `Thuế: ${formatter.format(tax)} ₫` : "—";
+                    row.querySelector(".line-total-after-tax").textContent =
+                        Number.isFinite(price) ? `${formatter.format(lineTotal + tax)} ₫` : "—";
+                    totalTax += tax;
                     total += lineTotal;
                 });
                 document.getElementById("orderTotal").textContent =
                     `${formatter.format(total)} ₫`;
+                document.getElementById("orderTax").textContent =
+                    `${formatter.format(totalTax)} ₫`;
+                document.getElementById("orderTotalAfterTax").textContent =
+                    `${formatter.format(total + totalTax)} ₫`;
             }
             addButton.addEventListener("click", () => {
                 const row = lines.querySelector(".order-line").cloneNode(true);
@@ -156,6 +215,9 @@
                 row.querySelector(".existing-line-id").value = "";
                 row.querySelector(".original-book-id").value = "";
                 delete row.dataset.existingPrice;
+                row.querySelector(".original-tax-id").value = "";
+                delete row.dataset.existingTaxRate;
+                row.querySelector(".tax-select").value = defaultTaxId;
                 lines.appendChild(row);
                 renumber();
                 updateTotals();

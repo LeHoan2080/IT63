@@ -7,6 +7,13 @@ public class BookListViewModel
 
     public string? Status { get; set; }
 
+    public long? CategoryId { get; set; }
+
+    // Đường dẫn đầy đủ của ngành hàng đang lọc.
+    public string? CategoryPath { get; set; }
+
+    public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> CategoryOptions { get; set; } = new();
+
     public int Page { get; set; } = 1;
 
     public int PageSize { get; set; } = 20;
@@ -29,6 +36,9 @@ public class BookListItemViewModel
 
     public string BookTitle { get; set; } = string.Empty;
 
+    public long? ProductCategoryId { get; set; }
+
+    // Đường dẫn đầy đủ của ngành hàng.
     public string? CategoryName { get; set; }
 
     public decimal SalePrice { get; set; }

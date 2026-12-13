@@ -1,0 +1,90 @@
+@model ProductCategoryListViewModel
+
+@{
+    ViewData["Title"] = "Ngành hàng";
+    var isAdmin = User.IsInRole("Administrator");
+}
+
+<section class="page-heading">
+    <div>
+        <div class="eyebrow">Danh mục / Ngành hàng</div>
+        <h1 class="page-title">Ngành hàng</h1>
+        <p class="page-subtitle">Phân loại sản phẩm theo cây ngành hàng (ngành hàng cấp cha / cấp con).</p>
+    </div>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary">＋ Thêm ngành hàng</a>
+    }
+</section>
+
+<form method="get" asp-action="Index" class="app-panel mb-3">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-8">
+            <label for="searchTerm" class="form-label">Tìm kiếm</label>
+            <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
+                   class="form-control" placeholder="Mã hoặc tên ngành hàng" />
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+        </div>
+    </div>
+</form>
+
+<section class="app-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="panel-title">Danh sách ngành hàng</h2>
+        <span class="small text-muted">@Model.TotalItems ngành hàng</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã ngành hàng</th>
+                    <th>Tên ngành hàng</th>
+                    <th>Ngành hàng cấp cha</th>
+                    <th class="text-end">Sản phẩm</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Categories.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-5">Chưa có ngành hàng phù hợp.</td></tr>
+                }
+                else
+                {
+                    @foreach (var category in Model.Categories)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-nowrap">@category.CategoryCode</td>
+                            <td>
+                                <span style="padding-left: @(category.Depth * 20)px;">
+                                    @if (category.Depth > 0)
+                                    {
+                                        <span class="text-muted" aria-hidden="true">└ </span>
+                                    }
+                                    @category.CategoryName
+                                </span>
+                            </td>
+                            <td class="text-muted">@(category.ParentFullPath ?? "—")</td>
+                            <td class="text-end">
+                                <a asp-controller="Books" asp-action="Index" asp-route-categoryId="@category.ProductCategoryId"
+                                   class="text-decoration-none">@category.ProductCount.ToString("N0")</a>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@category.ProductCategoryId"
+                                   class="btn btn-sm btn-outline-secondary">Xem</a>
+                                @if (isAdmin)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@category.ProductCategoryId"
+                                       class="btn btn-sm btn-outline-primary">Sửa</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

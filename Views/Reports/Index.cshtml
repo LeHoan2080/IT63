@@ -72,12 +72,12 @@
         <div class="col-12 col-md-6 col-xl-3">
             <div class="card h-100">
                 <div class="card-body">
-                    <div class="text-muted small">Tổng giá trị đơn đã xác nhận</div>
+                    <div class="text-muted small">Doanh thu thuần sau thuế (đã trừ hàng trả)</div>
                     <div class="fs-4 fw-bold text-success">
                         @Model.TotalSales.ToString("N0", viCulture) ₫
                     </div>
                     <div class="small text-muted">
-                        Trước thuế, không phải số tiền đã thu
+                        Đơn bán @Model.GrossSales.ToString("N0", viCulture) ₫ · Hàng trả <span class="text-danger">−@Model.ReturnAmount.ToString("N0", viCulture) ₫</span> (@Model.ReturnCount đơn)
                     </div>
                 </div>
             </div>
@@ -265,7 +265,8 @@
     <p class="text-muted small mt-3">
         Thời gian hiển thị theo giờ Việt Nam. Doanh số chỉ tính các chứng từ
         hiện ở trạng thái Confirmed, dựa trên thời điểm xác nhận. Chứng từ
-        đã hủy không được tính. Báo cáo không bao gồm thuế, chiết khấu,
-        thanh toán hoặc công nợ.
+        đã hủy không được tính. Đơn trả hàng đã duyệt được trừ vào doanh thu theo ngày duyệt
+        (số âm trong bảng theo ngày; sách bán chạy tính theo số lượng thuần). Số tiền là tiền bán hàng sau thuế (đã cộng thuế theo từng dòng);
+        báo cáo không bao gồm chiết khấu, thanh toán hoặc công nợ.
     </p>
 </div>

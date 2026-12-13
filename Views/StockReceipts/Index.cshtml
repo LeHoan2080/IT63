@@ -1,0 +1,127 @@
+@model StockReceiptListViewModel
+
+@{
+    ViewData["Title"] = "Kho - Nhập kho";
+
+    string GetStatusText(string status) => DocumentStatus.ReceiptLabel(status);
+
+    string GetStatusClass(string status) => DocumentStatus.BadgeClass(status);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <div class="text-muted small mb-1">Danh mục / Kho</div>
+        <h1 class="page-title mb-1">Nhập kho</h1>
+        <p class="text-muted mb-0">Theo dõi các phiếu nhập kho sách. Phiếu được cộng vào tồn kho sau khi quản lý xác nhận.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="Inventory" asp-action="Index" class="btn btn-outline-secondary">Xem tồn kho</a>
+        <a asp-action="Create" class="btn btn-primary">Tạo phiếu nhập kho</a>
+    </div>
+</div>
+
+<section class="card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Tìm kiếm và bộ lọc</h2>
+    </div>
+    <div class="card-body">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+            <div class="col-12 col-lg-3">
+                <label for="searchTerm" class="form-label">Từ khóa</label>
+                <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
+                       class="form-control" placeholder="Số phiếu, nhà cung cấp, mã hoặc tên sản phẩm" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="status" class="form-label">Trạng thái</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="Draft" selected="@(Model.Status == "Draft")">Nháp</option>
+                    <option value="Pending" selected="@(Model.Status == "Pending")">Chờ xác nhận</option>
+                    <option value="Confirmed" selected="@(Model.Status == "Confirmed")">Đã xác nhận</option>
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="receiptType" class="form-label">Loại phiếu</label>
+                <select id="receiptType" name="receiptType" class="form-select">
+                    <option value="">Tất cả</option>
+                    <option value="Purchase" selected="@(Model.ReceiptType == "Purchase")">Nhập mua hàng</option>
+                    <option value="SalesReturn" selected="@(Model.ReceiptType == "SalesReturn")">Nhập trả hàng bán</option>
+                </select>
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="fromDate" class="form-label">Từ ngày</label>
+                <input id="fromDate" name="fromDate" type="date" class="form-control"
+                       value="@Model.FromDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-6 col-lg-2">
+                <label for="toDate" class="form-label">Đến ngày</label>
+                <input id="toDate" name="toDate" type="date" class="form-control"
+                       value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-12 col-lg-1 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Danh sách phiếu nhập kho</h2>
+        <span class="text-muted small">@Model.TotalItems bản ghi</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Số phiếu</th>
+                    <th>Ngày nhập kho</th>
+                    <th>Loại phiếu</th>
+                    <th>Nhà cung cấp / Khách hàng</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Số mặt hàng</th>
+                    <th class="text-end">Tổng số lượng</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Receipts.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-5">
+                            Chưa có phiếu nhập kho phù hợp với bộ lọc.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var receipt in Model.Receipts)
+                    {
+                        <tr>
+                            <td class="text-nowrap fw-semibold">@receipt.ReceiptNumber</td>
+                            <td class="text-nowrap">@receipt.ReceiptDate.ToString("dd/MM/yyyy")</td>
+                            <td class="text-nowrap"><span class="badge @(receipt.ReceiptType == "SalesReturn" ? "text-bg-warning" : "text-bg-light border")">@DocumentStatus.ReceiptTypeLabel(receipt.ReceiptType)</span></td>
+                            <td>@receipt.SupplierName</td>
+                            <td>
+                                <span class="status-badge @GetStatusClass(receipt.Status)">@GetStatusText(receipt.Status)</span>
+                            </td>
+                            <td class="text-end">@receipt.LineCount.ToString("N0")</td>
+                            <td class="text-end">@receipt.TotalQuantity.ToString("N0")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@receipt.StockReceiptId"
+                                   class="btn btn-sm btn-outline-secondary">Xem</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (ViewData["Pagination"] is PaginationViewModel pagination)
+    {
+        <div class="card-body border-top">
+            @await Html.PartialAsync("_Pagination", pagination)
+        </div>
+    }
+</section>

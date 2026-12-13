@@ -15,6 +15,12 @@ public class CustomerConfiguration
             table.HasCheckConstraint(
                 "CK_Customers_WalkIn_Active",
                 "[CustomerCode] <> 'CUS-WALKIN' OR [IsActive] = 1");
+            table.HasCheckConstraint(
+                "CK_Customers_PartnerType",
+                "[IsCustomer] = 1 OR [IsSupplier] = 1");
+            table.HasCheckConstraint(
+                "CK_Customers_WalkIn_IsCustomer",
+                "[CustomerCode] <> 'CUS-WALKIN' OR [IsCustomer] = 1");
         });
 
         builder.HasKey(c => c.CustomerId);
@@ -43,8 +49,17 @@ public class CustomerConfiguration
             .HasMaxLength(500);
 
         builder.Property(c => c.IsActive)
-            .IsRequired()
-            .HasDefaultValue(true);
+            .IsRequired();
+
+        // Không dùng HasDefaultValue: với bool, EF sẽ bỏ qua giá trị false khi insert
+        // và để database lấy mặc định (true). Mặc định chỉ khai báo trong script SQL.
+        builder.Property(c => c.IsCustomer)
+            .IsRequired();
+
+        builder.Property(c => c.IsSupplier)
+            .IsRequired();
+
+        builder.HasIndex(c => c.IsSupplier);
 
         builder.Property(c => c.CreatedAt)
             .HasColumnType("datetime2")

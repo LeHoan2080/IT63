@@ -1,0 +1,36 @@
+@model BookSalesCore.ViewModels.Admin.SystemSettingsViewModel
+
+@{
+    ViewData["Title"] = "Cấu hình hệ thống";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <div class="text-muted small mb-1">Cấu hình / Quản trị hệ thống</div>
+        <h1 class="page-title mb-1">Cấu hình hệ thống</h1>
+        <p class="text-muted mb-0">Thiết lập cách hệ thống xử lý nghiệp vụ kho.</p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+</div>
+
+<form asp-action="Settings" method="post">
+    @Html.AntiForgeryToken()
+    <section class="card mb-3">
+        <div class="card-header">
+            <h2 class="h6 mb-0">Kho - Xuất kho bán hàng</h2>
+        </div>
+        <div class="card-body">
+            <div class="form-check form-switch">
+                <input asp-for="AutoCompleteSalesIssue" class="form-check-input" type="checkbox" role="switch" />
+                <label asp-for="AutoCompleteSalesIssue" class="form-check-label fw-semibold"></label>
+            </div>
+            <ul class="text-muted small mt-2 mb-0">
+                <li>Khi đơn bán được xác nhận, hệ thống luôn tự động sinh phiếu xuất kho bán hàng. Đơn không đủ tồn kho khả dụng (tồn hiện tại trừ phần đang giữ cho phiếu xuất chờ hoàn thành) sẽ không được xác nhận.</li>
+                <li><strong>Bật:</strong> phiếu xuất kho được hoàn thành và trừ tồn kho ngay.</li>
+                <li><strong>Tắt:</strong> phiếu xuất kho ở trạng thái chờ hoàn thành; quản lý bán hàng hoàn thành phiếu để trừ tồn kho.</li>
+            </ul>
+        </div>
+    </section>
+
+    <button type="submit" class="btn btn-primary">Lưu cấu hình</button>
+</form>

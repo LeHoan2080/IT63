@@ -1,0 +1,81 @@
+@model List<TaxRateListItemViewModel>
+
+@{
+    ViewData["Title"] = "Thuế bán hàng";
+}
+
+<section class="page-heading">
+    <div>
+        <div class="eyebrow">Danh mục / Thuế bán hàng</div>
+        <h1 class="page-title">Thuế bán hàng</h1>
+        <p class="page-subtitle">Các loại thuế dùng cho dòng sản phẩm trên đơn bán. Đơn đã lập giữ nguyên thuế suất tại thời điểm lập.</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">＋ Thêm loại thuế</a>
+</section>
+
+<section class="app-panel">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="panel-title">Danh sách loại thuế</h2>
+        <span class="small text-muted">@Model.Count loại thuế</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table app-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Mã thuế</th>
+                    <th>Tên loại thuế</th>
+                    <th class="text-end">Thuế suất</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Dòng đơn đã dùng</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-5">Chưa có loại thuế nào.</td></tr>
+                }
+                @foreach (var rate in Model)
+                {
+                    <tr class="@(rate.IsActive ? "" : "text-muted")">
+                        <td class="fw-semibold text-nowrap">@rate.TaxCode</td>
+                        <td>
+                            <div>@rate.TaxName</div>
+                            @if (!string.IsNullOrWhiteSpace(rate.Description))
+                            {
+                                <div class="small text-muted">@rate.Description</div>
+                            }
+                        </td>
+                        <td class="text-end fw-semibold text-nowrap">@BookSalesCore.Services.SalesTax.FormatRate(rate.RatePercent)</td>
+                        <td class="text-nowrap">
+                            @if (rate.IsActive)
+                            {
+                                <span class="status-badge status-confirmed">Đang sử dụng</span>
+                            }
+                            else
+                            {
+                                <span class="status-badge status-cancelled">Ngừng sử dụng</span>
+                            }
+                            @if (rate.IsDefault)
+                            {
+                                <span class="status-badge status-sent ms-1">Mặc định</span>
+                            }
+                        </td>
+                        <td class="text-end">@rate.UsedLineCount.ToString("N0")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@rate.TaxRateId" class="btn btn-sm btn-outline-primary">Sửa</a>
+                            @if (rate.UsedLineCount == 0)
+                            {
+                                <form asp-action="Delete" asp-route-id="@rate.TaxRateId" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa loại thuế @rate.TaxCode?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

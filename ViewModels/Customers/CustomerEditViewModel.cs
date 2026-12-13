@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace BookSalesCore.ViewModels.Customers;
 
-public class CustomerEditViewModel
+public class CustomerEditViewModel : IPartnerTypeFields
 {
     public long CustomerId { get; set; }
 
@@ -30,4 +30,10 @@ public class CustomerEditViewModel
 
     [Display(Name = "Đang hoạt động")]
     public bool IsActive { get; set; }
+
+    [Display(Name = "Là khách hàng")]
+    public bool IsCustomer { get; set; } = true;
+
+    [Display(Name = "Là nhà cung cấp")]
+    public bool IsSupplier { get; set; }
 }

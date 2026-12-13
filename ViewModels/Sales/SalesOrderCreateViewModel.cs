@@ -22,6 +22,16 @@ public class SalesOrderCreateViewModel
     public List<SelectListItem> Books { get; set; } = new();
 
     public Dictionary<long, decimal> BookPrices { get; set; } = [];
+
+    // Loại thuế chọn được cho dòng sản phẩm và loại thuế mặc định cho dòng mới.
+    public List<SalesTaxOptionViewModel> TaxRates { get; set; } = [];
+
+    public long? DefaultTaxRateId { get; set; }
+
+    // BookId -> tồn khả dụng để bán (đơn vị bán hàng). Không có trong từ điển = 0.
+    public Dictionary<long, int> BookAvailable { get; set; } = [];
+
+    public string SalesUnit { get; set; } = string.Empty;
 }
 
 public class SalesOrderLineInputViewModel
@@ -32,10 +42,31 @@ public class SalesOrderLineInputViewModel
 
     public decimal? UnitPricePreview { get; set; }
 
+    [Display(Name = "Thuế")]
+    public long? TaxRateId { get; set; }
+
+    // % thuế đã lưu trên dòng cũ (giữ nguyên nếu không đổi loại thuế).
+    public decimal? TaxRatePreview { get; set; }
+
+    public long? OriginalTaxRateId { get; set; }
+
     [Display(Name = "Sách")]
     public long? BookId { get; set; }
 
     [Range(1, 100000, ErrorMessage = "Số lượng phải lớn hơn 0.")]
     [Display(Name = "Số lượng")]
     public int Quantity { get; set; } = 1;
+}
+
+public class SalesTaxOptionViewModel
+{
+    public long TaxRateId { get; set; }
+
+    public string TaxCode { get; set; } = string.Empty;
+
+    public string TaxName { get; set; } = string.Empty;
+
+    public decimal RatePercent { get; set; }
+
+    public bool IsActive { get; set; }
 }

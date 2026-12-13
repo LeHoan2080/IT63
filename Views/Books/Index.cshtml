@@ -13,11 +13,26 @@
     </div>
     @if (isAdmin)
     {
-        <a asp-action="Create" class="btn btn-primary">
+        <a asp-action="Create" asp-route-categoryId="@Model.CategoryId" class="btn btn-primary">
             Thêm sách
         </a>
     }
 </div>
+
+@if (Model.CategoryId.HasValue)
+{
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+        <span>
+            Đang xem sản phẩm thuộc ngành hàng <strong>@Model.CategoryPath</strong> (gồm cả ngành hàng con).
+        </span>
+        <span class="d-flex gap-2">
+            <a asp-controller="ProductCategories" asp-action="Details" asp-route-id="@Model.CategoryId"
+               class="btn btn-sm btn-outline-primary">‹ Về ngành hàng</a>
+            <a asp-action="Index" asp-route-searchTerm="@Model.SearchTerm" asp-route-status="@Model.Status"
+               class="btn btn-sm btn-outline-secondary">Bỏ lọc ngành hàng</a>
+        </span>
+    </div>
+}
 
 <section class="card mb-4">
     <div class="card-header">
@@ -25,12 +40,22 @@
     </div>
     <div class="card-body">
         <form method="get" asp-action="Index" class="row g-3 align-items-end">
-            <div class="col-12 col-lg-6">
+            <div class="col-12 col-lg-4">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
                        class="form-control" placeholder="SKU, ISBN hoặc tên sách" />
             </div>
-            <div class="col-12 col-md-5 col-lg-3">
+            <div class="col-12 col-md-6 col-lg-3">
+                <label for="categoryId" class="form-label">Ngành hàng</label>
+                <select id="categoryId" name="categoryId" class="form-select" data-searchable>
+                    <option value="">Tất cả ngành hàng</option>
+                    @foreach (var option in Model.CategoryOptions)
+                    {
+                        <option value="@option.Value" selected="@(option.Value == Model.CategoryId?.ToString())">@option.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-6 col-lg-2">
                 <label for="status" class="form-label">Trạng thái</label>
                 <select id="status" name="status" class="form-select">
                     <option value="">Tất cả trạng thái</option>
@@ -38,7 +63,7 @@
                     <option value="inactive" selected="@(Model.Status == "inactive")">Ngừng kinh doanh</option>
                 </select>
             </div>
-            <div class="col-12 col-md-7 col-lg-3 d-flex gap-2">
+            <div class="col-12 col-lg-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">
                     Tìm kiếm
                 </button>
@@ -60,7 +85,7 @@
                     <th>Mã sách</th>
                     <th>ISBN</th>
                     <th>Tên sách</th>
-                    <th>Thể loại</th>
+                    <th>Ngành hàng</th>
                     <th class="text-end">Giá bán</th>
                     <th>Trạng thái</th>
                     <th class="text-end">Thao tác</th>
