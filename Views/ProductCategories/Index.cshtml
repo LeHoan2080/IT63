@@ -17,7 +17,7 @@
     }
 </section>
 
-<form method="get" asp-action="Index" class="app-panel mb-3">
+<form method="get" asp-action="Index" class="app-panel mb-3 search-filter-form">
     <div class="row g-3 align-items-end">
         <div class="col-md-8">
             <label for="searchTerm" class="form-label">Tìm kiếm</label>
@@ -72,13 +72,25 @@
                                 <a asp-controller="Books" asp-action="Index" asp-route-categoryId="@category.ProductCategoryId"
                                    class="text-decoration-none">@category.ProductCount.ToString("N0")</a>
                             </td>
-                            <td class="text-end text-nowrap">
-                                <a asp-action="Details" asp-route-id="@category.ProductCategoryId"
-                                   class="btn btn-sm btn-outline-secondary">Xem</a>
+                            <td class="table-actions-cell">
                                 @if (isAdmin)
                                 {
-                                    <a asp-action="Edit" asp-route-id="@category.ProductCategoryId"
-                                       class="btn btn-sm btn-outline-primary">Sửa</a>
+                                    <details class="table-actions-menu">
+                                        <summary class="table-actions-toggle" aria-label="Danh sách thao tác" title="Thao tác">
+                                            <span aria-hidden="true">⋯</span>
+                                        </summary>
+                                        <div class="table-action-buttons">
+                                            <a asp-action="Details" asp-route-id="@category.ProductCategoryId"
+                                               class="btn btn-sm btn-outline-secondary">Xem</a>
+                                            <a asp-action="Edit" asp-route-id="@category.ProductCategoryId"
+                                               class="btn btn-sm btn-outline-primary">Sửa</a>
+                                        </div>
+                                    </details>
+                                }
+                                else
+                                {
+                                    <a asp-action="Details" asp-route-id="@category.ProductCategoryId"
+                                       class="btn btn-sm btn-outline-secondary">Xem</a>
                                 }
                             </td>
                         </tr>

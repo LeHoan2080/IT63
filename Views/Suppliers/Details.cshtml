@@ -113,8 +113,8 @@
                     {
                         <tr>
                             <td class="text-nowrap fw-semibold">@receipt.ReceiptNumber</td>
-                            <td class="text-nowrap">@receipt.ReceiptDate.ToString("dd/MM/yyyy")</td>
-                            <td>
+                            <td class="table-date-cell">@receipt.ReceiptDate.ToString("dd/MM/yyyy")</td>
+                            <td class="table-status-cell">
                                 <span class="status-badge @DocumentStatus.BadgeClass(receipt.Status)">
                                     @DocumentStatus.ReceiptLabel(receipt.Status)
                                 </span>

@@ -10,8 +10,7 @@
         <div class="eyebrow">Bán hàng / Tổng quan</div>
         <h1 class="page-title">Tổng quan bán hàng</h1>
         <p class="page-subtitle">
-            Hiệu quả bán hàng từ @Model.FromDate.ToString("dd/MM/yyyy")
-            đến @Model.ToDate.ToString("dd/MM/yyyy")
+            Hiệu quả bán hàng tháng này
         </p>
     </div>
     <a asp-controller="Sales" asp-action="Create" class="btn btn-primary">
@@ -24,7 +23,7 @@
         <article class="metric-card metric-card-primary">
             <div class="metric-label">Doanh thu thuần</div>
             <div class="metric-value">@Model.TotalSales.ToString("N0", culture) ₫</div>
-            <div class="metric-footnote">30 ngày gần nhất · đã trừ hàng trả · sau thuế</div>
+            <div class="metric-footnote">Tháng hiện tại · đã trừ hàng trả · sau thuế</div>
             <span class="metric-mark" aria-hidden="true">₫</span>
         </article>
     </div>
@@ -40,7 +39,7 @@
         <article class="metric-card">
             <div class="metric-label">Đơn đã xác nhận</div>
             <div class="metric-value">@Model.ConfirmedOrderCount</div>
-            <div class="metric-footnote">Xác nhận trong 30 ngày gần nhất</div>
+            <div class="metric-footnote">Xác nhận trong tháng hiện tại</div>
             <span class="metric-mark metric-mark-success" aria-hidden="true">✓</span>
         </article>
     </div>
@@ -48,7 +47,36 @@
 
 <div class="row g-3 mt-1">
     <div class="col-xl-8">
-        <partial name="_RevenueChart" model="Model.RevenueChart" />
+        <section class="app-panel h-100 dashboard-revenue-shell">
+            <ul class="nav nav-tabs dashboard-revenue-tabs" id="dashboardRevenueTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(Model.ActiveRevenueTab == "dimension" ? "active" : "")"
+                            id="revenue-overview-tab" data-bs-toggle="tab" data-bs-target="#revenue-dimension-pane"
+                            type="button" role="tab" aria-controls="revenue-dimension-pane"
+                            aria-selected="@(Model.ActiveRevenueTab == "dimension" ? "true" : "false")">
+                        Tổng quan
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(Model.ActiveRevenueTab == "trend" ? "active" : "")"
+                            id="revenue-trend-tab" data-bs-toggle="tab" data-bs-target="#revenue-trend-pane"
+                            type="button" role="tab" aria-controls="revenue-trend-pane"
+                            aria-selected="@(Model.ActiveRevenueTab == "trend" ? "true" : "false")">
+                        Xu hướng
+                    </button>
+                </li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade @(Model.ActiveRevenueTab == "dimension" ? "show active" : "")"
+                     id="revenue-dimension-pane" role="tabpanel" aria-labelledby="revenue-overview-tab" tabindex="0">
+                    <partial name="_RevenueChart" model="Model.RevenueChart" />
+                </div>
+                <div class="tab-pane fade @(Model.ActiveRevenueTab == "trend" ? "show active" : "")"
+                     id="revenue-trend-pane" role="tabpanel" aria-labelledby="revenue-trend-tab" tabindex="0">
+                    <partial name="_RevenueTrendChart" model="Model.RevenueTrend" />
+                </div>
+            </div>
+        </section>
     </div>
 
     <div class="col-xl-4">

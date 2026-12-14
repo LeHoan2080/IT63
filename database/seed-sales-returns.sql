@@ -2,6 +2,9 @@
 -- Tạo 10 đơn trả trên các đơn bán đã xác nhận, phiếu xuất đã hoàn thành, đủ các trạng thái:
 --   5 Đã duyệt (sinh phiếu nhập "Nhập trả hàng bán", cộng tồn kho), 2 Chờ duyệt, 1 Nháp, 2 Đã hủy.
 -- Không chạy lại nếu database đã có đơn trả hàng. Thời gian lưu theo UTC (giờ VN = UTC + 7).
+USE [booksalescore];
+GO
+
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 SET QUOTED_IDENTIFIER ON;

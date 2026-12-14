@@ -151,9 +151,9 @@
                     {
                         <tr>
                             <td class="fw-semibold">@order.OrderNumber</td>
-                            <td class="text-nowrap">@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="table-date-cell">@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
                             <td>@order.CustomerName</td>
-                            <td>
+                            <td class="table-status-cell">
                                 <span class="status-badge status-@order.Status.ToLowerInvariant()">
                                     @GetStatusText(order.Status)
                                 </span>

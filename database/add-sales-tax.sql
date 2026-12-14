@@ -23,17 +23,44 @@ BEGIN
         [UpdatedAt] datetime2 NULL,
         CONSTRAINT [CK_TaxRates_RatePercent] CHECK ([RatePercent] >= 0 AND [RatePercent] <= 100)
     );
-    CREATE UNIQUE INDEX [IX_TaxRates_TaxCode] ON [dbo].[TaxRates] ([TaxCode]);
-    CREATE UNIQUE INDEX [IX_TaxRates_IsDefault] ON [dbo].[TaxRates] ([IsDefault]) WHERE [IsDefault] = 1;
 END;
 
-IF NOT EXISTS (SELECT 1 FROM [dbo].[TaxRates])
-    INSERT INTO [dbo].[TaxRates] ([TaxCode], [TaxName], [RatePercent], [IsDefault], [IsActive], [Description]) VALUES
-        (N'KCT', N'Không chịu thuế', 0, 0, 1, N'Hàng hóa không thuộc diện chịu thuế GTGT (ví dụ sách giáo khoa).'),
-        (N'VAT0', N'Thuế GTGT 0%', 0, 0, 1, NULL),
-        (N'VAT5', N'Thuế GTGT 5%', 5, 1, 1, N'Thuế suất phổ biến cho sách.'),
-        (N'VAT8', N'Thuế GTGT 8%', 8, 0, 1, NULL),
-        (N'VAT10', N'Thuế GTGT 10%', 10, 0, 1, NULL);
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'IX_TaxRates_TaxCode' AND object_id = OBJECT_ID(N'dbo.TaxRates'))
+    CREATE UNIQUE INDEX [IX_TaxRates_TaxCode] ON [dbo].[TaxRates] ([TaxCode]);
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE name = N'IX_TaxRates_IsDefault' AND object_id = OBJECT_ID(N'dbo.TaxRates'))
+    CREATE UNIQUE INDEX [IX_TaxRates_IsDefault] ON [dbo].[TaxRates] ([IsDefault]) WHERE [IsDefault] = 1;
+
+DECLARE @StandardTaxRates TABLE (
+    TaxCode nvarchar(20) NOT NULL,
+    TaxName nvarchar(100) NOT NULL,
+    RatePercent decimal(5,2) NOT NULL,
+    IsDefault bit NOT NULL,
+    Description nvarchar(500) NULL
+);
+INSERT INTO @StandardTaxRates (TaxCode, TaxName, RatePercent, IsDefault, Description) VALUES
+    (N'KCT', N'Không chịu thuế', 0, 0, N'Hàng hóa không thuộc diện chịu thuế GTGT (ví dụ sách giáo khoa).'),
+    (N'VAT0', N'Thuế GTGT 0%', 0, 0, NULL),
+    (N'VAT5', N'Thuế GTGT 5%', 5, 1, N'Thuế suất phổ biến cho sách.'),
+    (N'VAT8', N'Thuế GTGT 8%', 8, 0, NULL),
+    (N'VAT10', N'Thuế GTGT 10%', 10, 0, NULL);
+
+INSERT INTO [dbo].[TaxRates] ([TaxCode], [TaxName], [RatePercent], [IsDefault], [IsActive], [Description])
+SELECT rates.TaxCode, rates.TaxName, rates.RatePercent,
+       CASE WHEN rates.IsDefault = 1
+                  AND NOT EXISTS (SELECT 1 FROM dbo.TaxRates WHERE IsDefault = 1)
+            THEN 1 ELSE 0 END,
+       1, rates.Description
+FROM @StandardTaxRates AS rates
+WHERE NOT EXISTS (SELECT 1 FROM dbo.TaxRates AS existing WHERE existing.TaxCode = rates.TaxCode);
+
+IF NOT EXISTS (SELECT 1 FROM dbo.TaxRates WHERE IsDefault = 1)
+    UPDATE dbo.TaxRates
+    SET IsDefault = 1
+    WHERE TaxCode = N'VAT5' AND IsActive = 1;
 
 IF COL_LENGTH('dbo.SalesOrderLines', 'TaxRateId') IS NULL
     ALTER TABLE [dbo].[SalesOrderLines] ADD [TaxRateId] bigint NULL;

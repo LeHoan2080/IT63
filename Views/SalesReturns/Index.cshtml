@@ -18,11 +18,8 @@
 </div>
 
 <section class="card mb-4">
-    <div class="card-header">
-        <h2 class="h6 mb-0">Tìm kiếm và bộ lọc</h2>
-    </div>
     <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end search-filter-form">
             <div class="col-12 col-lg-4">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
@@ -92,15 +89,15 @@
                         <td class="text-nowrap">
                             <a asp-controller="Sales" asp-action="Details" asp-route-id="@item.OriginalSalesOrderId">@item.OriginalOrderNumber</a>
                         </td>
-                        <td class="text-nowrap">@item.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="table-date-cell">@item.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
                         <td>@item.CustomerName</td>
                         <td class="text-truncate" style="max-width: 220px" title="@item.ReturnReason">@item.ReturnReason</td>
-                        <td>
+                        <td class="table-status-cell">
                             <span class="status-badge @DocumentStatus.BadgeClass(item.Status)">@DocumentStatus.ReturnLabel(item.Status)</span>
                         </td>
                         <td class="text-end">@item.TotalQuantity.ToString("N0", culture)</td>
                         <td class="text-end text-nowrap">@item.TotalAmount.ToString("N0", culture) ₫</td>
-                        <td class="text-end">
+                        <td class="table-actions-cell">
                             <a asp-action="Details" asp-route-id="@item.SalesReturnId" class="btn btn-sm btn-outline-secondary">Xem</a>
                         </td>
                     </tr>

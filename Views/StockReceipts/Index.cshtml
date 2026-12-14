@@ -21,11 +21,8 @@
 </div>
 
 <section class="card mb-4">
-    <div class="card-header">
-        <h2 class="h6 mb-0">Tìm kiếm và bộ lọc</h2>
-    </div>
     <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end search-filter-form">
             <div class="col-12 col-lg-3">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
@@ -100,15 +97,19 @@
                     {
                         <tr>
                             <td class="text-nowrap fw-semibold">@receipt.ReceiptNumber</td>
-                            <td class="text-nowrap">@receipt.ReceiptDate.ToString("dd/MM/yyyy")</td>
-                            <td class="text-nowrap"><span class="badge @(receipt.ReceiptType == "SalesReturn" ? "text-bg-warning" : "text-bg-light border")">@DocumentStatus.ReceiptTypeLabel(receipt.ReceiptType)</span></td>
+                            <td class="table-date-cell">@receipt.ReceiptDate.ToString("dd/MM/yyyy")</td>
+                            <td class="table-status-cell">
+                                <span class="status-badge @(receipt.ReceiptType == "SalesReturn" ? "status-warning" : "status-draft")">
+                                    @DocumentStatus.ReceiptTypeLabel(receipt.ReceiptType)
+                                </span>
+                            </td>
                             <td>@receipt.SupplierName</td>
-                            <td>
+                            <td class="table-status-cell">
                                 <span class="status-badge @GetStatusClass(receipt.Status)">@GetStatusText(receipt.Status)</span>
                             </td>
                             <td class="text-end">@receipt.LineCount.ToString("N0")</td>
                             <td class="text-end">@receipt.TotalQuantity.ToString("N0")</td>
-                            <td class="text-end text-nowrap">
+                            <td class="table-actions-cell text-nowrap">
                                 <a asp-action="Details" asp-route-id="@receipt.StockReceiptId"
                                    class="btn btn-sm btn-outline-secondary">Xem</a>
                             </td>

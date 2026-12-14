@@ -45,7 +45,12 @@ BEGIN TRY
 
     -- Chuyển thể loại dạng chữ thành ngành hàng (chỉ những tên chưa có ngành hàng gốc cùng tên).
     EXEC (N'
-        DECLARE @Offset int = (SELECT COUNT(*) FROM dbo.ProductCategories);
+        DECLARE @Offset int =
+        (
+            SELECT COALESCE(MAX(TRY_CONVERT(int, SUBSTRING(CategoryCode, 4, 30))), 0)
+            FROM dbo.ProductCategories
+            WHERE CategoryCode LIKE N''NH-%''
+        );
 
         ;WITH Names AS
         (
@@ -56,13 +61,24 @@ BEGIN TRY
               AND NOT EXISTS (
                   SELECT 1 FROM dbo.ProductCategories AS c
                   WHERE c.ParentCategoryId IS NULL AND c.CategoryName = LTRIM(RTRIM(b.CategoryName)))
+        ),
+        NumberedNames AS
+        (
+            SELECT Name, ROW_NUMBER() OVER (ORDER BY Name) AS RowNumber
+            FROM Names
         )
         INSERT INTO dbo.ProductCategories (CategoryCode, CategoryName, CreatedAt)
         SELECT
-            CONCAT(N''NH-'', RIGHT(CONCAT(N''000'', @Offset + ROW_NUMBER() OVER (ORDER BY Name)), 3)),
-            Name,
+            CONCAT(
+                N''NH-'',
+                CASE
+                    WHEN @Offset + n.RowNumber < 1000
+                        THEN RIGHT(CONCAT(N''000'', @Offset + n.RowNumber), 3)
+                    ELSE CONVERT(nvarchar(20), @Offset + n.RowNumber)
+                END),
+            n.Name,
             SYSUTCDATETIME()
-        FROM Names;
+        FROM NumberedNames AS n;
 
         UPDATE b
         SET b.ProductCategoryId = c.ProductCategoryId

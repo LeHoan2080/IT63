@@ -14,7 +14,7 @@
     @if (User.Identity?.IsAuthenticated == true)
     {
         var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-        <a class="skip-link" href="#main-content">Bá» qua menu, tá»i ná»i dung chÃ­nh</a>
+        <a class="skip-link" href="#main-content">Bỏ qua menu, tới nội dung chính</a>
         <svg xmlns="http://www.w3.org/2000/svg" class="d-none">
             <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></symbol>
             <symbol id="i-orders" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
@@ -34,7 +34,10 @@
         </svg>
         <div class="app-shell">
             <aside class="app-sidebar" id="appSidebar">
-                <a asp-controller="Home" asp-action="Index" class="brand-lockup">
+                <button class="sidebar-close" type="button" aria-label="Đóng menu" aria-controls="appSidebar">
+                    <span aria-hidden="true">×</span>
+                </button>
+                <a asp-controller="Home" asp-action="Index" class="brand-lockup" aria-label="Book Sales - Tổng quan">
                     <span class="brand-mark">B</span>
                     <span>
                         <strong>Book Sales</strong>
@@ -45,65 +48,65 @@
                 <nav class="sidebar-nav" aria-label="Điều hướng chính">
                     <div class="sidebar-section-label">KHÔNG GIAN LÀM VIỆC</div>
                     <a asp-controller="Home" asp-action="Index"
-                       class="sidebar-link @(currentController == "Home" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Home" ? "active" : "")" title="Tổng quan">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-home"/></svg> Tổng quan
                     </a>
 
                     <div class="sidebar-section-label">BÁN HÀNG</div>
                     <a asp-controller="Sales" asp-action="Index"
-                       class="sidebar-link @(currentController == "Sales" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Sales" ? "active" : "")" title="Báo giá / Đơn bán">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-orders"/></svg> Báo giá / Đơn bán
                     </a>
                     <a asp-controller="SalesReturns" asp-action="Index"
-                       class="sidebar-link sidebar-sublink @(currentController == "SalesReturns" ? "active" : "")">
+                       class="sidebar-link sidebar-sublink @(currentController == "SalesReturns" ? "active" : "")" title="Đơn trả hàng">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-return"/></svg> Đơn trả hàng
                     </a>
                     <a asp-controller="Customers" asp-action="Index"
-                       class="sidebar-link @(currentController == "Customers" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Customers" ? "active" : "")" title="Khách hàng">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-users"/></svg> Khách hàng
                     </a>
                     @if (User.IsInRole("Administrator") || User.IsInRole("SalesManager"))
                     {
                     <a asp-controller="Suppliers" asp-action="Index"
-                       class="sidebar-link @(currentController == "Suppliers" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Suppliers" ? "active" : "")" title="Nhà cung cấp">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-truck"/></svg> Nhà cung cấp
                     </a>
                     }
 
                     <div class="sidebar-section-label">DANH MỤC</div>
                     <a asp-controller="Books" asp-action="Index"
-                       class="sidebar-link @(currentController == "Books" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Books" ? "active" : "")" title="Sách">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-book"/></svg> Sách
                     </a>
                     <a asp-controller="ProductCategories" asp-action="Index"
-                       class="sidebar-link @(currentController == "ProductCategories" ? "active" : "")">
+                       class="sidebar-link @(currentController == "ProductCategories" ? "active" : "")" title="Ngành hàng">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-layers"/></svg> Ngành hàng
                     </a>
                     @if (User.IsInRole("Administrator") || User.IsInRole("SalesManager"))
                     {
                         <a asp-controller="TaxRates" asp-action="Index"
-                           class="sidebar-link @(currentController == "TaxRates" ? "active" : "")">
+                           class="sidebar-link @(currentController == "TaxRates" ? "active" : "")" title="Thuế bán hàng">
                             <svg class="sidebar-icon" aria-hidden="true"><use href="#i-percent"/></svg> Thuế bán hàng
                         </a>
                     }
 
                     <div class="sidebar-section-label">KHO</div>
                     <a asp-controller="StockReceipts" asp-action="Index"
-                       class="sidebar-link @(currentController == "StockReceipts" ? "active" : "")">
+                       class="sidebar-link @(currentController == "StockReceipts" ? "active" : "")" title="Nhập kho">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-inbound"/></svg> Nhập kho
                     </a>
                     <a asp-controller="StockIssues" asp-action="Index"
-                       class="sidebar-link @(currentController == "StockIssues" ? "active" : "")">
+                       class="sidebar-link @(currentController == "StockIssues" ? "active" : "")" title="Xuất kho bán hàng">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-outbound"/></svg> Xuất kho bán hàng
                     </a>
                     <a asp-controller="Inventory" asp-action="Index"
-                       class="sidebar-link @(currentController == "Inventory" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Inventory" ? "active" : "")" title="Tồn kho">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-warehouse"/></svg> Tồn kho
                     </a>
 
                     <div class="sidebar-section-label">PHÂN TÍCH</div>
                     <a asp-controller="Reports" asp-action="Index"
-                       class="sidebar-link @(currentController == "Reports" ? "active" : "")">
+                       class="sidebar-link @(currentController == "Reports" ? "active" : "")" title="Báo cáo">
                         <svg class="sidebar-icon" aria-hidden="true"><use href="#i-chart"/></svg> Báo cáo
                     </a>
 
@@ -111,15 +114,15 @@
                     {
                         <div class="sidebar-section-label">CẤU HÌNH</div>
                         <a asp-controller="Admin" asp-action="Index"
-                           class="sidebar-link @(currentController == "Admin" ? "active" : "")">
+                           class="sidebar-link @(currentController == "Admin" ? "active" : "")" title="Quản trị hệ thống">
                             <svg class="sidebar-icon" aria-hidden="true"><use href="#i-settings"/></svg> Quản trị hệ thống
                         </a>
                         <a asp-controller="Users" asp-action="Index"
-                           class="sidebar-link @(currentController == "Users" ? "active" : "")">
+                           class="sidebar-link @(currentController == "Users" ? "active" : "")" title="Người dùng">
                             <svg class="sidebar-icon" aria-hidden="true"><use href="#i-user"/></svg> Người dùng
                         </a>
                         <a asp-controller="AuditLogs" asp-action="Index"
-                           class="sidebar-link @(currentController == "AuditLogs" ? "active" : "")">
+                           class="sidebar-link @(currentController == "AuditLogs" ? "active" : "")" title="Nhật ký thao tác">
                             <svg class="sidebar-icon" aria-hidden="true"><use href="#i-history"/></svg> Nhật ký thao tác
                         </a>
                     }
@@ -140,15 +143,10 @@
 
             <div class="app-main">
                 <header class="app-topbar">
-                    <button class="sidebar-toggle" type="button" aria-label="Mở menu"
-                            aria-controls="appSidebar" aria-expanded="false">
+                    <button class="sidebar-toggle" type="button" aria-label="Thu gọn menu"
+                            aria-controls="appSidebar" aria-expanded="true">
                         <span></span><span></span><span></span>
                     </button>
-                    <div class="topbar-context">
-                        <span class="topbar-context-label">BOOK SALES</span>
-                        <span class="topbar-separator">/</span>
-                        <span>@ViewData["Title"]</span>
-                    </div>
                     <div class="topbar-actions">
                         <span class="topbar-user">@User.Identity?.Name</span>
                         <form asp-controller="Account" asp-action="Logout" method="post">

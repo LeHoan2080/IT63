@@ -89,46 +89,46 @@
                         <tr>
                             <td class="fw-semibold">@user.UserName</td>
                             <td>@user.Email</td>
-                            <td>
+                            <td class="table-center-cell">
                                 @if (user.Role == "Administrator")
                                 {
-                                    <span class="badge text-bg-primary">
+                                    <span class="status-badge status-sent">
                                         Administrator
                                     </span>
                                 }
                                 else if (user.Role == "SalesManager")
                                 {
-                                    <span class="badge text-bg-info">
+                                    <span class="status-badge status-confirmed">
                                         SalesManager
                                     </span>
                                 }
                                 else if (user.Role == "SalesStaff")
                                 {
-                                    <span class="badge text-bg-secondary">
+                                    <span class="status-badge status-draft">
                                         SalesStaff
                                     </span>
                                 }
                                 else
                                 {
-                                    <span class="badge text-bg-warning">
+                                    <span class="status-badge status-warning">
                                         @user.Role
                                     </span>
                                 }
                             </td>
-                            <td>
+                            <td class="table-status-cell">
                                 @if (user.IsLockedOut)
                                 {
-                                    <span class="badge text-bg-danger">Đã khóa</span>
+                                    <span class="status-badge status-cancelled">Đã khóa</span>
                                 }
                                 else
                                 {
-                                    <span class="badge text-bg-success">Đang hoạt động</span>
+                                    <span class="status-badge status-confirmed">Đang hoạt động</span>
                                 }
                             </td>
-                            <td>
+                            <td class="table-center-cell">
                                 @if (user.MustChangePassword)
                                 {
-                                    <span class="badge text-bg-warning">
+                                    <span class="status-badge status-warning">
                                         Chờ đổi mật khẩu
                                     </span>
                                 }
@@ -137,39 +137,44 @@
                                     <span class="text-muted">Đã đổi</span>
                                 }
                             </td>
-                            <td>
-                                <div class="d-flex justify-content-end flex-wrap gap-2">
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-secondary"
-                                            data-bs-toggle="collapse"
-                                            data-bs-target="#changeRole-@user.Id"
-                                            aria-expanded="false"
-                                            aria-controls="changeRole-@user.Id">
-                                        Đổi vai trò
-                                    </button>
-
-                                    <form asp-action="ResetPassword"
-                                          asp-route-id="@user.Id"
-                                          method="post"
-                                          onsubmit="return confirm('Cấp mật khẩu tạm mới cho tài khoản @user.UserName?');">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit"
-                                                class="btn btn-sm btn-outline-primary">
-                                            Cấp lại mật khẩu
+                            <td class="table-actions-cell">
+                                <details class="table-actions-menu user-actions-menu">
+                                    <summary class="table-actions-toggle" aria-label="Danh sách thao tác" title="Thao tác">
+                                        <span aria-hidden="true">⋯</span>
+                                    </summary>
+                                    <div class="table-action-buttons user-action-buttons">
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-secondary"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#changeRole-@user.Id"
+                                                aria-expanded="false"
+                                                aria-controls="changeRole-@user.Id">
+                                            Đổi vai trò
                                         </button>
-                                    </form>
 
-                                    <form asp-action="ToggleLock"
-                                          asp-route-id="@user.Id"
-                                          method="post"
-                                          onsubmit="return confirm('Bạn có chắc muốn @(user.IsLockedOut ? "mở khóa" : "khóa") tài khoản @user.UserName?');">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit"
-                                                class="btn btn-sm @(user.IsLockedOut ? "btn-outline-success" : "btn-outline-danger")">
-                                            @(user.IsLockedOut ? "Mở khóa" : "Khóa tài khoản")
-                                        </button>
-                                    </form>
-                                </div>
+                                        <form asp-action="ResetPassword"
+                                              asp-route-id="@user.Id"
+                                              method="post"
+                                              onsubmit="return confirm('Cấp mật khẩu tạm mới cho tài khoản @user.UserName?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-primary">
+                                                Cấp lại mật khẩu
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="ToggleLock"
+                                              asp-route-id="@user.Id"
+                                              method="post"
+                                              onsubmit="return confirm('Bạn có chắc muốn @(user.IsLockedOut ? "mở khóa" : "khóa") tài khoản @user.UserName?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="btn btn-sm @(user.IsLockedOut ? "btn-outline-success" : "btn-outline-danger")">
+                                                @(user.IsLockedOut ? "Mở khóa" : "Khóa tài khoản")
+                                            </button>
+                                        </form>
+                                    </div>
+                                </details>
                             </td>
                         </tr>
 

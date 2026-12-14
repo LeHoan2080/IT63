@@ -20,7 +20,9 @@ SET XACT_ABORT ON;
 SET NOCOUNT ON;
 
 IF EXISTS (SELECT 1 FROM dbo.Books) OR EXISTS (SELECT 1 FROM dbo.Customers)
+   OR EXISTS (SELECT 1 FROM dbo.ProductCategories)
    OR EXISTS (SELECT 1 FROM dbo.SalesOrders) OR EXISTS (SELECT 1 FROM dbo.StockReceipts)
+   OR EXISTS (SELECT 1 FROM dbo.StockIssues) OR EXISTS (SELECT 1 FROM dbo.InventoryBalances)
 BEGIN
     RAISERROR (N'Database đã có dữ liệu nghiệp vụ. Hãy xóa dữ liệu trước khi chạy script demo.', 16, 1);
     RETURN;
@@ -116,6 +118,13 @@ JOIN (
     GROUP BY x.N, x.Base
 ) AS isbn ON isbn.N = b.N
 ORDER BY b.N;
+
+INSERT INTO dbo.BookPriceHistories (BookId, OldPrice, NewPrice, Unit, ChangedAt, ChangedByUserId, Note)
+SELECT b.BookId, NULL, b.SalePrice, N'Cuốn', b.CreatedAt, NULL, N'Giá khởi tạo'
+FROM dbo.Books AS b
+WHERE b.SKU LIKE N'BK-%'
+  AND NOT EXISTS (
+      SELECT 1 FROM dbo.BookPriceHistories AS h WHERE h.BookId = b.BookId);
 
 -------------------------------------------------------------------------------
 -- 3. Khách hàng (20) và nhà cung cấp (19 + 1 đối tác dùng chung)

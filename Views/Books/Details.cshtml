@@ -116,7 +116,7 @@
                     @foreach (var item in Model.PriceHistory)
                     {
                         <tr>
-                            <td class="text-nowrap">@item.ChangedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="table-date-cell">@item.ChangedAt.ToString("dd/MM/yyyy HH:mm")</td>
                             <td class="text-end text-nowrap">@(item.OldPrice is decimal oldPrice ? oldPrice.ToString("N0", culture) + " ₫" : "—")</td>
                             <td class="text-end text-nowrap fw-semibold">@item.NewPrice.ToString("N0", culture) ₫</td>
                             <td class="text-end text-nowrap">

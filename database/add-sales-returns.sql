@@ -1,5 +1,8 @@
 -- Đơn trả hàng bán: dùng chung bảng SalesOrders (OrderType = 'Return') và sinh phiếu nhập kho
 -- loại 'SalesReturn' khi SalesManager duyệt. Chạy được nhiều lần, không xóa dữ liệu.
+USE [booksalescore];
+GO
+
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 SET XACT_ABORT ON;

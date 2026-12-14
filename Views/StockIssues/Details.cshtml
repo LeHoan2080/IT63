@@ -132,11 +132,11 @@ else if (isOpen && !Model.CanComplete)
                 {
                     var line = Model.Lines[i];
                     <tr>
-                        <td>@(i + 1)</td>
+                        <td class="table-center-cell">@(i + 1)</td>
                         <td class="text-nowrap fw-semibold"><a asp-controller="Books" asp-action="Details" asp-route-id="@line.BookId">@line.SKU</a></td>
                         <td>@line.BookTitle</td>
                         <td class="text-end">@line.Quantity.ToString("N0")</td>
-                        <td>@line.Unit</td>
+                        <td class="table-center-cell">@line.Unit</td>
                         @if (isOpen)
                         {
                             <td class="text-end fw-semibold @(line.Available < line.Quantity ? "text-danger" : "")">

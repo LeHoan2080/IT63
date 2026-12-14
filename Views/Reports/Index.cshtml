@@ -28,14 +28,11 @@
     <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
     <section class="card mb-4">
-        <div class="card-header">
-            <h2 class="h6 mb-0">Khoảng thời gian báo cáo</h2>
-        </div>
         <div class="card-body">
             <form asp-controller="Reports"
                   asp-action="Index"
                   method="get"
-                  class="row g-3 align-items-end">
+                  class="row g-3 align-items-end search-filter-form">
                 <div class="col-md-4">
                     <label for="fromDate" class="form-label">Từ ngày</label>
                     <input id="fromDate"
@@ -189,7 +186,7 @@
                             @foreach (var item in Model.DailySales)
                             {
                                 <tr>
-                                    <td>@item.Date.ToString("dd/MM/yyyy")</td>
+                                    <td class="table-date-cell">@item.Date.ToString("dd/MM/yyyy")</td>
                                     <td class="text-end">@item.OrderCount</td>
                                     <td class="text-end">
                                         @item.TotalSales.ToString("N0", viCulture) ₫
@@ -245,7 +242,7 @@
                             @foreach (var book in Model.TopBooks)
                             {
                                 <tr>
-                                    <td>@rank</td>
+                                    <td class="table-center-cell">@rank</td>
                                     <td>@book.SKU</td>
                                     <td>@book.BookTitle</td>
                                     <td class="text-end">@book.TotalQuantity</td>

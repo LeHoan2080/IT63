@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Claims;
 using BookSalesCore.Data;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +29,12 @@ public class HomeController : Controller
         DateTime? chartFrom,
         DateTime? chartTo,
         int top = 10,
-        long? categoryId = null)
+        long? categoryId = null,
+        string? activeTab = null,
+        string? trendBy = null,
+        string? trendFromMonth = null,
+        string? trendToMonth = null,
+        int trendTop = 10)
     {
         var canViewAllOrders =
             User.IsInRole("Administrator") || User.IsInRole("SalesManager");
@@ -43,9 +49,31 @@ public class HomeController : Controller
         var today = TimeZoneInfo.ConvertTimeFromUtc(
             DateTime.UtcNow,
             _vietnamTimeZone).Date;
-        var startDate = today.AddDays(-29);
+        var startDate = new DateTime(today.Year, today.Month, 1);
+        var endDate = new DateTime(
+            today.Year,
+            today.Month,
+            DateTime.DaysInMonth(today.Year, today.Month));
+        var trendStartMonth = ParseMonth(
+            trendFromMonth,
+            new DateTime(today.Year, 1, 1),
+            out var invalidTrendStart);
+        var trendEndMonth = ParseMonth(
+            trendToMonth,
+            new DateTime(today.Year, 12, 1),
+            out var invalidTrendEnd);
+        if (trendStartMonth > trendEndMonth)
+        {
+            (trendStartMonth, trendEndMonth) = (trendEndMonth, trendStartMonth);
+        }
+
+        trendBy = trendBy is RevenueTrendViewModel.ByYear or RevenueTrendViewModel.ByWeek
+            ? trendBy
+            : RevenueTrendViewModel.ByMonth;
+        activeTab = activeTab == "trend" ? "trend" : "dimension";
+
         var utcStart = ConvertVietnamDateToUtc(startDate);
-        var utcEndExclusive = ConvertVietnamDateToUtc(today.AddDays(1));
+        var utcEndExclusive = ConvertVietnamDateToUtc(endDate.AddDays(1));
 
         IQueryable<SalesOrder> orders = _context.SalesOrders
             .AsNoTracking()
@@ -106,18 +134,181 @@ public class HomeController : Controller
             .ToListAsync();
 
         var revenueChart = await BuildRevenueChartAsync(
-            groupBy, chartFrom ?? startDate, chartTo ?? today, top, categoryId, canViewAllOrders, userId);
+            groupBy, chartFrom ?? startDate, chartTo ?? endDate, top, categoryId, canViewAllOrders, userId);
+        var revenueTrend = await BuildRevenueTrendAsync(
+            trendBy, trendStartMonth, trendEndMonth, trendTop, canViewAllOrders, userId);
+        revenueChart.TrendInterval = revenueTrend.Interval;
+        revenueChart.TrendFromMonth = revenueTrend.FromMonth;
+        revenueChart.TrendToMonth = revenueTrend.ToMonth;
+        revenueChart.TrendTop = revenueTrend.Top;
+        revenueTrend.DimensionGroupBy = revenueChart.GroupBy;
+        revenueTrend.DimensionFromDate = revenueChart.FromDate;
+        revenueTrend.DimensionToDate = revenueChart.ToDate;
+        revenueTrend.DimensionTop = revenueChart.Top;
+        revenueTrend.DimensionCategoryId = revenueChart.CategoryId;
+        revenueTrend.FilterError = invalidTrendStart || invalidTrendEnd
+            ? "Tháng không hợp lệ. Hãy nhập theo M/YYYY (ví dụ 1/2026); ô không hợp lệ đã được đặt về tháng mặc định."
+            : null;
 
         return View(new DashboardViewModel
         {
             FromDate = startDate,
-            ToDate = today,
+            ToDate = endDate,
             TotalSales = totalSales,
             PendingQuotationCount = pendingQuotationCount,
             ConfirmedOrderCount = confirmedOrderCount,
             TopBooks = topBooks,
-            RevenueChart = revenueChart
+            RevenueChart = revenueChart,
+            RevenueTrend = revenueTrend,
+            ActiveRevenueTab = activeTab
         });
+    }
+
+    private async Task<RevenueTrendViewModel> BuildRevenueTrendAsync(
+        string interval,
+        DateTime fromMonth,
+        DateTime toMonth,
+        int top,
+        bool canViewAllOrders,
+        string? userId)
+    {
+        top = top is 5 or 10 or 15 or 20 ? top : 10;
+        var fromDate = fromMonth;
+        var toDate = toMonth.AddMonths(1).AddDays(-1);
+        var utcStart = ConvertVietnamDateToUtc(fromDate);
+        var utcEnd = ConvertVietnamDateToUtc(toDate.AddDays(1));
+        var lines = GetConfirmedRevenueLines(utcStart, utcEnd, canViewAllOrders, userId);
+        var confirmedTotals = await lines
+            .GroupBy(line => line.SalesOrder.ConfirmedAt)
+            .Select(group => new
+            {
+                ConfirmedAt = group.Key,
+                Amount = group.Sum(line =>
+                    line.SalesOrder.OrderType == SalesOrder.TypeReturn
+                        ? -line.LineTotalAfterTax
+                        : line.LineTotalAfterTax)
+            })
+            .ToListAsync();
+
+        var totalsByPeriod = new Dictionary<DateTime, decimal>();
+        foreach (var total in confirmedTotals)
+        {
+            var confirmedAtUtc = DateTime.SpecifyKind(total.ConfirmedAt!.Value, DateTimeKind.Utc);
+            var confirmedDate = TimeZoneInfo.ConvertTimeFromUtc(confirmedAtUtc, _vietnamTimeZone).Date;
+            var periodStart = GetTrendPeriodStart(confirmedDate, interval);
+            totalsByPeriod[periodStart] = totalsByPeriod.GetValueOrDefault(periodStart) + total.Amount;
+        }
+
+        var firstPeriod = GetTrendPeriodStart(fromDate, interval);
+        var lastPeriod = GetTrendPeriodStart(toDate, interval);
+        var periods = new List<RevenueTrendItem>();
+        for (var periodStart = firstPeriod; periodStart <= lastPeriod; periodStart = interval switch
+             {
+                 RevenueTrendViewModel.ByYear => periodStart.AddYears(1),
+                 RevenueTrendViewModel.ByMonth => periodStart.AddMonths(1),
+                 _ => periodStart.AddDays(7)
+             })
+        {
+            var periodEnd = interval switch
+            {
+                RevenueTrendViewModel.ByYear => periodStart.AddYears(1).AddDays(-1),
+                RevenueTrendViewModel.ByMonth => periodStart.AddMonths(1).AddDays(-1),
+                _ => periodStart.AddDays(6)
+            };
+            var visibleStart = periodStart < fromDate ? fromDate : periodStart;
+            var visibleEnd = periodEnd > toDate ? toDate : periodEnd;
+            var label = interval switch
+            {
+                RevenueTrendViewModel.ByYear => periodStart.ToString("yyyy", CultureInfo.InvariantCulture),
+                RevenueTrendViewModel.ByMonth => periodStart.ToString("MM/yyyy", CultureInfo.InvariantCulture),
+                _ => $"{visibleStart:dd/MM}–{visibleEnd:dd/MM}"
+            };
+
+            periods.Add(new RevenueTrendItem
+            {
+                PeriodStart = periodStart,
+                Label = label,
+                Detail = $"{visibleStart:dd/MM/yyyy} – {visibleEnd:dd/MM/yyyy}",
+                Amount = totalsByPeriod.GetValueOrDefault(periodStart)
+            });
+        }
+
+        var orderedPeriods = periods
+            .OrderByDescending(period => period.Amount)
+            .ThenBy(period => period.PeriodStart)
+            .ToList();
+        var shownPeriods = orderedPeriods.Take(top).ToList();
+        var otherPeriods = orderedPeriods.Skip(top).ToList();
+
+        return new RevenueTrendViewModel
+        {
+            Interval = interval,
+            FromMonth = fromMonth,
+            ToMonth = toMonth,
+            Top = top,
+            Items = shownPeriods,
+            HasData = confirmedTotals.Count > 0,
+            Total = confirmedTotals.Sum(total => total.Amount),
+            OtherCount = otherPeriods.Count,
+            OtherAmount = otherPeriods.Sum(period => period.Amount)
+        };
+    }
+
+    private IQueryable<SalesOrderLine> GetConfirmedRevenueLines(
+        DateTime utcStart,
+        DateTime utcEnd,
+        bool canViewAllOrders,
+        string? userId)
+    {
+        var lines = _context.SalesOrderLines
+            .AsNoTracking()
+            .Where(line =>
+                line.SalesOrder.Status == "Confirmed" &&
+                line.SalesOrder.ConfirmedAt >= utcStart &&
+                line.SalesOrder.ConfirmedAt < utcEnd &&
+                (line.SalesOrder.OrderType == SalesOrder.TypeSale ||
+                 line.SalesOrder.OrderType == SalesOrder.TypeReturn));
+
+        if (!canViewAllOrders)
+        {
+            lines = lines.Where(line =>
+                (line.SalesOrder.OrderType == SalesOrder.TypeSale &&
+                 line.SalesOrder.CreatedByUserId == userId) ||
+                (line.SalesOrder.OrderType == SalesOrder.TypeReturn &&
+                 line.SalesOrder.OriginalSalesOrder!.CreatedByUserId == userId));
+        }
+
+        return lines;
+    }
+
+    private static DateTime ParseMonth(string? value, DateTime fallback, out bool invalid)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            invalid = false;
+            return fallback;
+        }
+
+        var parsedSuccessfully = DateTime.TryParseExact(
+            value,
+            ["M/yyyy", "MM/yyyy", "yyyy-MM"],
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var parsed);
+        invalid = !parsedSuccessfully;
+        return parsedSuccessfully
+            ? new DateTime(parsed.Year, parsed.Month, 1)
+            : fallback;
+    }
+
+    private static DateTime GetTrendPeriodStart(DateTime date, string interval)
+    {
+        return interval switch
+        {
+            RevenueTrendViewModel.ByYear => new DateTime(date.Year, 1, 1),
+            RevenueTrendViewModel.ByMonth => new DateTime(date.Year, date.Month, 1),
+            _ => date.Date.AddDays(-(((int)date.DayOfWeek + 6) % 7))
+        };
     }
 
     // Doanh thu thuần theo ngành hàng / khách hàng / sách trong khoảng ngày (theo ngày xác nhận / ngày duyệt):
@@ -134,7 +325,7 @@ public class HomeController : Controller
         groupBy = groupBy is RevenueChartViewModel.ByCustomer or RevenueChartViewModel.ByBook
             ? groupBy
             : RevenueChartViewModel.ByCategory;
-        top = top is 5 or 10 or 15 ? top : 10;
+        top = top is 5 or 10 or 15 or 20 ? top : 10;
         fromDate = fromDate.Date;
         toDate = toDate.Date;
         if (fromDate > toDate)
@@ -150,21 +341,7 @@ public class HomeController : Controller
             categoryId = null;
         }
 
-        var lines = _context.SalesOrderLines
-            .AsNoTracking()
-            .Where(line =>
-                line.SalesOrder.Status == "Confirmed" &&
-                line.SalesOrder.ConfirmedAt >= utcStart &&
-                line.SalesOrder.ConfirmedAt < utcEnd &&
-                (line.SalesOrder.OrderType == SalesOrder.TypeSale || line.SalesOrder.OrderType == SalesOrder.TypeReturn));
-
-        if (!canViewAllOrders)
-        {
-            // Nhân viên: đơn bán do mình tạo và đơn trả của các đơn bán đó.
-            lines = lines.Where(line =>
-                (line.SalesOrder.OrderType == SalesOrder.TypeSale && line.SalesOrder.CreatedByUserId == userId) ||
-                (line.SalesOrder.OrderType == SalesOrder.TypeReturn && line.SalesOrder.OriginalSalesOrder!.CreatedByUserId == userId));
-        }
+        var lines = GetConfirmedRevenueLines(utcStart, utcEnd, canViewAllOrders, userId);
 
         if (categoryId.HasValue)
         {

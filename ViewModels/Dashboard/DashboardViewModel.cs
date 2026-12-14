@@ -15,6 +15,10 @@ public class DashboardViewModel
     public List<DashboardTopBookViewModel> TopBooks { get; set; } = [];
 
     public RevenueChartViewModel RevenueChart { get; set; } = new();
+
+    public RevenueTrendViewModel RevenueTrend { get; set; } = new();
+
+    public string ActiveRevenueTab { get; set; } = "dimension";
 }
 
 public class DashboardTopBookViewModel
@@ -41,6 +45,10 @@ public class RevenueChartViewModel
     public DateTime ToDate { get; set; }
     public int Top { get; set; } = 10;
     public long? CategoryId { get; set; }
+    public string TrendInterval { get; set; } = RevenueTrendViewModel.ByMonth;
+    public DateTime TrendFromMonth { get; set; }
+    public DateTime TrendToMonth { get; set; }
+    public int TrendTop { get; set; } = 10;
     public string? CategoryPath { get; set; }
     public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> CategoryOptions { get; set; } = [];
     public List<RevenueChartItem> Items { get; set; } = [];
@@ -65,4 +73,35 @@ public class RevenueChartItem
     public string? Code { get; set; }
     public decimal Amount { get; set; }
     public int Quantity { get; set; }
+}
+
+public class RevenueTrendViewModel
+{
+    public const string ByYear = "year";
+    public const string ByMonth = "month";
+    public const string ByWeek = "week";
+
+    public string Interval { get; set; } = ByMonth;
+    public DateTime FromMonth { get; set; }
+    public DateTime ToMonth { get; set; }
+    public int Top { get; set; } = 10;
+    public List<RevenueTrendItem> Items { get; set; } = [];
+    public bool HasData { get; set; }
+    public decimal Total { get; set; }
+    public int OtherCount { get; set; }
+    public decimal OtherAmount { get; set; }
+    public string? FilterError { get; set; }
+    public string DimensionGroupBy { get; set; } = RevenueChartViewModel.ByCategory;
+    public DateTime DimensionFromDate { get; set; }
+    public DateTime DimensionToDate { get; set; }
+    public int DimensionTop { get; set; } = 10;
+    public long? DimensionCategoryId { get; set; }
+}
+
+public class RevenueTrendItem
+{
+    public DateTime PeriodStart { get; set; }
+    public string Label { get; set; } = string.Empty;
+    public string Detail { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
 }

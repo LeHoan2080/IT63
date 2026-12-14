@@ -176,7 +176,7 @@
                                 <tr>
                                     <td><a asp-controller="SalesReturns" asp-action="Details" asp-route-id="@ret.SalesReturnId" class="fw-semibold">@ret.OrderNumber</a></td>
                                     <td>@ret.ReturnReason</td>
-                                    <td><span class="status-badge @DocumentStatus.BadgeClass(ret.Status)">@DocumentStatus.ReturnLabel(ret.Status)</span></td>
+                                    <td class="table-status-cell"><span class="status-badge @DocumentStatus.BadgeClass(ret.Status)">@DocumentStatus.ReturnLabel(ret.Status)</span></td>
                                     <td class="text-end text-nowrap">@ret.TotalAmount.ToString("N0", culture) ₫</td>
                                 </tr>
                             }

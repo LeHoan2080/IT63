@@ -25,12 +25,12 @@
     }
 </section>
 
-<form asp-controller="Sales" asp-action="Index" method="get" class="app-panel mb-3">
+<form asp-controller="Sales" asp-action="Index" method="get" class="app-panel mb-3 search-filter-form">
     <div class="row g-3 align-items-end">
         <div class="col-lg-4">
             <label for="searchTerm" class="form-label">Tìm kiếm</label>
             <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
-                   class="form-control" placeholder="Số chứng từ, mã hoặc tên khách hàng" />
+                   class="form-control" placeholder="Chứng từ, mã/tên khách" />
         </div>
         <div class="col-sm-6 col-lg-2">
             <label for="status" class="form-label">Trạng thái</label>
@@ -107,12 +107,12 @@
                                     @order.OrderNumber
                                 </a>
                             </td>
-                            <td>@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="table-date-cell">@order.OrderDate.ToString("dd/MM/yyyy HH:mm")</td>
                             <td>
                                 <div>@order.CustomerNameSnapshot</div>
                                 <small class="text-muted">@order.Customer.CustomerCode</small>
                             </td>
-                            <td>
+                            <td class="table-status-cell">
                                 <span class="status-badge status-@order.Status.ToLowerInvariant()">
                                     @GetStatusText(order.Status)
                                 </span>

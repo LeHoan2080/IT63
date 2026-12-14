@@ -13,7 +13,7 @@
     <a asp-action="Create" class="btn btn-primary">＋ Thêm nhà cung cấp</a>
 </section>
 
-<form method="get" asp-action="Index" class="app-panel mb-3">
+<form method="get" asp-action="Index" class="app-panel mb-3 search-filter-form">
     <div class="row g-3 align-items-end">
         <div class="col-md-6">
             <label for="searchTerm" class="form-label">Tìm kiếm</label>
@@ -72,22 +72,29 @@
                             </td>
                             <td>@(supplier.Phone ?? "—")</td>
                             <td>@(supplier.Email ?? "—")</td>
-                            <td>
+                            <td class="table-status-cell">
                                 <span class="status-badge @(supplier.IsActive ? "status-confirmed" : "status-cancelled")">
                                     @(supplier.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
                                 </span>
                             </td>
-                            <td class="text-end text-nowrap">
-                                <a asp-action="Details" asp-route-id="@supplier.CustomerId"
-                                   class="btn btn-sm btn-outline-secondary">Xem</a>
-                                @if (supplier.IsActive)
-                                {
-                                    <a asp-controller="StockReceipts" asp-action="Create"
-                                       asp-route-supplierId="@supplier.CustomerId"
-                                       class="btn btn-sm btn-outline-secondary">Nhập kho</a>
-                                }
-                                <a asp-action="Edit" asp-route-id="@supplier.CustomerId"
-                                   class="btn btn-sm btn-outline-primary">Sửa</a>
+                            <td class="table-actions-cell">
+                                <details class="table-actions-menu">
+                                    <summary class="table-actions-toggle" aria-label="Danh sách thao tác" title="Thao tác">
+                                        <span aria-hidden="true">⋯</span>
+                                    </summary>
+                                    <div class="table-action-buttons">
+                                        <a asp-action="Details" asp-route-id="@supplier.CustomerId"
+                                           class="btn btn-sm btn-outline-secondary">Xem</a>
+                                        @if (supplier.IsActive)
+                                        {
+                                            <a asp-controller="StockReceipts" asp-action="Create"
+                                               asp-route-supplierId="@supplier.CustomerId"
+                                               class="btn btn-sm btn-outline-secondary">Nhập kho</a>
+                                        }
+                                        <a asp-action="Edit" asp-route-id="@supplier.CustomerId"
+                                           class="btn btn-sm btn-outline-primary">Sửa</a>
+                                    </div>
+                                </details>
                             </td>
                         </tr>
                     }

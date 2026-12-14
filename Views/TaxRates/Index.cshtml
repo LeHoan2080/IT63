@@ -47,31 +47,40 @@
                             }
                         </td>
                         <td class="text-end fw-semibold text-nowrap">@BookSalesCore.Services.SalesTax.FormatRate(rate.RatePercent)</td>
-                        <td class="text-nowrap">
-                            @if (rate.IsActive)
-                            {
-                                <span class="status-badge status-confirmed">Đang sử dụng</span>
-                            }
-                            else
-                            {
-                                <span class="status-badge status-cancelled">Ngừng sử dụng</span>
-                            }
-                            @if (rate.IsDefault)
-                            {
-                                <span class="status-badge status-sent ms-1">Mặc định</span>
-                            }
+                        <td class="table-status-cell">
+                            <span class="table-status-list">
+                                @if (rate.IsActive)
+                                {
+                                    <span class="status-badge status-confirmed">Đang sử dụng</span>
+                                }
+                                else
+                                {
+                                    <span class="status-badge status-cancelled">Ngừng sử dụng</span>
+                                }
+                                @if (rate.IsDefault)
+                                {
+                                    <span class="status-badge status-sent">Mặc định</span>
+                                }
+                            </span>
                         </td>
                         <td class="text-end">@rate.UsedLineCount.ToString("N0")</td>
-                        <td class="text-end text-nowrap">
-                            <a asp-action="Edit" asp-route-id="@rate.TaxRateId" class="btn btn-sm btn-outline-primary">Sửa</a>
-                            @if (rate.UsedLineCount == 0)
-                            {
-                                <form asp-action="Delete" asp-route-id="@rate.TaxRateId" method="post" class="d-inline"
-                                      onsubmit="return confirm('Xóa loại thuế @rate.TaxCode?');">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                                </form>
-                            }
+                        <td class="table-actions-cell">
+                            <details class="table-actions-menu">
+                                <summary class="table-actions-toggle" aria-label="Danh sách thao tác" title="Thao tác">
+                                    <span aria-hidden="true">⋯</span>
+                                </summary>
+                                <div class="table-action-buttons">
+                                    <a asp-action="Edit" asp-route-id="@rate.TaxRateId" class="btn btn-sm btn-outline-primary">Sửa</a>
+                                    @if (rate.UsedLineCount == 0)
+                                    {
+                                        <form asp-action="Delete" asp-route-id="@rate.TaxRateId" method="post"
+                                              onsubmit="return confirm('Xóa loại thuế @rate.TaxCode?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                        </form>
+                                    }
+                                </div>
+                            </details>
                         </td>
                     </tr>
                 }

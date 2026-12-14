@@ -35,11 +35,8 @@
 }
 
 <section class="card mb-4">
-    <div class="card-header">
-        <h2 class="h6 mb-0">Tìm kiếm và bộ lọc</h2>
-    </div>
     <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end search-filter-form">
             <div class="col-12 col-lg-4">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
@@ -110,23 +107,35 @@
                             <td>@book.BookTitle</td>
                             <td>@(book.CategoryName ?? "—")</td>
                             <td class="text-end text-nowrap">@book.SalePrice.ToString("N0") ₫</td>
-                            <td>
+                            <td class="table-status-cell">
                                 @if (book.IsActive)
                                 {
-                                    <span class="badge text-bg-success">Đang kinh doanh</span>
+                                    <span class="status-badge status-confirmed">Đang kinh doanh</span>
                                 }
                                 else
                                 {
-                                    <span class="badge text-bg-secondary">Ngừng kinh doanh</span>
+                                    <span class="status-badge status-draft">Ngừng kinh doanh</span>
                                 }
                             </td>
-                            <td class="text-end text-nowrap">
-                                <a asp-action="Details" asp-route-id="@book.BookId"
-                                   class="btn btn-sm btn-outline-secondary">Xem</a>
+                            <td class="table-actions-cell">
                                 @if (isAdmin)
                                 {
-                                    <a asp-action="Edit" asp-route-id="@book.BookId"
-                                       class="btn btn-sm btn-outline-primary">Sửa</a>
+                                    <details class="table-actions-menu">
+                                        <summary class="table-actions-toggle" aria-label="Danh sách thao tác" title="Thao tác">
+                                            <span aria-hidden="true">⋯</span>
+                                        </summary>
+                                        <div class="table-action-buttons">
+                                            <a asp-action="Details" asp-route-id="@book.BookId"
+                                               class="btn btn-sm btn-outline-secondary">Xem</a>
+                                            <a asp-action="Edit" asp-route-id="@book.BookId"
+                                               class="btn btn-sm btn-outline-primary">Sửa</a>
+                                        </div>
+                                    </details>
+                                }
+                                else
+                                {
+                                    <a asp-action="Details" asp-route-id="@book.BookId"
+                                       class="btn btn-sm btn-outline-secondary">Xem</a>
                                 }
                             </td>
                         </tr>

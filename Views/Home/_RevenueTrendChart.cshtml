@@ -1,0 +1,175 @@
+@model RevenueTrendViewModel
+@{
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    var intervalText = Model.Interval switch
+    {
+        RevenueTrendViewModel.ByYear => "năm",
+        RevenueTrendViewModel.ByWeek => "tuần",
+        _ => "tháng"
+    };
+
+    string Compact(decimal value)
+    {
+        var abs = Math.Abs(value);
+        var sign = value < 0 ? "−" : "";
+        if (abs >= 1_000_000_000m) return sign + (abs / 1_000_000_000m).ToString("0.#", culture) + " tỷ";
+        if (abs >= 1_000_000m) return sign + (abs / 1_000_000m).ToString("0.#", culture) + " tr";
+        if (abs >= 1_000m) return sign + (abs / 1_000m).ToString("0.#", culture) + " N";
+        return sign + abs.ToString("N0", culture);
+    }
+
+    decimal NiceStep(decimal span)
+    {
+        if (span <= 0) return 1;
+        var raw = (double)span / 4;
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(raw)));
+        var fraction = raw / magnitude;
+        var nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+        return (decimal)(nice * magnitude);
+    }
+
+    var items = Model.Items;
+    var maxValue = items.Count == 0 ? 0 : Math.Max(0, items.Max(item => item.Amount));
+    var minValue = items.Count == 0 ? 0 : Math.Min(0, items.Min(item => item.Amount));
+    var step = NiceStep(maxValue - minValue);
+    var axisMax = Math.Ceiling(maxValue / step) * step;
+    var axisMin = Math.Floor(minValue / step) * step;
+    if (axisMax == axisMin) axisMax = axisMin + step;
+    var range = axisMax - axisMin;
+    double Pct(decimal value) => (double)((value - axisMin) / range * 100m);
+    var zeroPct = Pct(0);
+    var ticks = new List<decimal>();
+    for (var tick = axisMin; tick <= axisMax; tick += step) ticks.Add(tick);
+    var showValueLabels = items.Count <= 12;
+    var cultureInvariant = System.Globalization.CultureInfo.InvariantCulture;
+}
+
+<section class="revenue-chart-panel revenue-trend-panel">
+    <div class="panel-heading flex-wrap gap-2">
+        <div>
+            <h2 class="panel-title" id="revenue-trend-title">Doanh thu thuần theo thời gian</h2>
+            <p class="panel-caption">Top @Model.Top kỳ theo @intervalText · đơn bán đã xác nhận trừ hàng trả đã duyệt</p>
+        </div>
+        <div class="text-end">
+            <div class="detail-label mb-0">Tổng doanh thu thuần</div>
+            <div class="revenue-chart-total">@Model.Total.ToString("N0", culture) ₫</div>
+        </div>
+    </div>
+
+    <form method="get" asp-controller="Home" asp-action="Index" class="revenue-chart-filters search-filter-form">
+        <input type="hidden" name="activeTab" value="trend" />
+        <input type="hidden" name="groupBy" value="@Model.DimensionGroupBy" />
+        <input type="hidden" name="chartFrom" value="@Model.DimensionFromDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="chartTo" value="@Model.DimensionToDate.ToString("yyyy-MM-dd")" />
+        <input type="hidden" name="top" value="@Model.DimensionTop" />
+        <input type="hidden" name="categoryId" value="@Model.DimensionCategoryId" />
+        <div class="filter-field">
+            <label for="trendBy" class="form-label">Gộp theo</label>
+            <select id="trendBy" name="trendBy" class="form-select form-select-sm">
+                <option value="year" selected="@(Model.Interval == RevenueTrendViewModel.ByYear)">Năm</option>
+                <option value="month" selected="@(Model.Interval == RevenueTrendViewModel.ByMonth)">Tháng</option>
+                <option value="week" selected="@(Model.Interval == RevenueTrendViewModel.ByWeek)">Tuần</option>
+            </select>
+        </div>
+        <div class="filter-field filter-field-month">
+            <label for="trendFromMonth" class="form-label">Từ tháng</label>
+            <input id="trendFromMonth" name="trendFromMonth" type="text" inputmode="numeric" maxlength="7"
+                   placeholder="M/YYYY" autocomplete="off" class="form-control form-control-sm"
+                   value="@Model.FromMonth.ToString("M/yyyy", culture)" />
+        </div>
+        <div class="filter-field filter-field-month">
+            <label for="trendToMonth" class="form-label">Đến tháng</label>
+            <input id="trendToMonth" name="trendToMonth" type="text" inputmode="numeric" maxlength="7"
+                   placeholder="M/YYYY" autocomplete="off" class="form-control form-control-sm"
+                   value="@Model.ToMonth.ToString("M/yyyy", culture)" />
+        </div>
+        <div class="filter-field filter-field-narrow">
+            <label for="trendTop" class="form-label">Hiển thị</label>
+            <select id="trendTop" name="trendTop" class="form-select form-select-sm">
+                @foreach (var n in new[] { 5, 10, 15, 20 })
+                {
+                    <option value="@n" selected="@(Model.Top == n)">Top @n</option>
+                }
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-sm btn-primary">Xem</button>
+            <a asp-controller="Home" asp-action="Index" asp-route-activeTab="dimension"
+               class="btn btn-sm btn-outline-secondary">Mặc định</a>
+        </div>
+    </form>
+
+    @if (!string.IsNullOrWhiteSpace(Model.FilterError))
+    {
+        <div class="alert alert-warning py-2" role="alert">@Model.FilterError</div>
+    }
+
+    @if (!Model.HasData)
+    {
+        <div class="empty-state">
+            <p>Chưa có doanh thu trong khoảng thời gian đã chọn.</p>
+        </div>
+    }
+    else
+    {
+        <figure class="column-chart" role="group" aria-labelledby="revenue-trend-title">
+            <div class="column-chart-plot">
+                <div class="column-chart-axis" aria-hidden="true">
+                    @foreach (var tick in ticks)
+                    {
+                        <span class="column-chart-tick"
+                              style="bottom: @Pct(tick).ToString("0.###", cultureInvariant)%">@Compact(tick)</span>
+                    }
+                </div>
+                <div class="column-chart-area">
+                    @foreach (var tick in ticks)
+                    {
+                        <span class="column-chart-grid @(tick == 0 ? "is-zero" : "")" aria-hidden="true"
+                              style="bottom: @Pct(tick).ToString("0.###", cultureInvariant)%"></span>
+                    }
+                    <ol class="column-chart-bars">
+                        @foreach (var item in items)
+                        {
+                            var isNegative = item.Amount < 0;
+                            var bottom = isNegative ? Pct(item.Amount) : zeroPct;
+                            var height = Math.Abs(Pct(item.Amount) - zeroPct);
+                            <li class="column-chart-slot">
+                                <span class="column-chart-hit" tabindex="0"
+                                      aria-label="@item.Detail: @item.Amount.ToString("N0", culture) đồng">
+                                    <span class="column-chart-bar @(isNegative ? "is-negative" : "")"
+                                          style="bottom: @bottom.ToString("0.###", cultureInvariant)%; height: @height.ToString("0.###", cultureInvariant)%">
+                                        @if (showValueLabels)
+                                        {
+                                            <span class="column-chart-value">@Compact(item.Amount)</span>
+                                        }
+                                    </span>
+                                    <span class="column-chart-tooltip" role="tooltip">
+                                        <strong>@item.Detail</strong>
+                                        <span>@item.Amount.ToString("N0", culture) ₫</span>
+                                    </span>
+                                </span>
+                            </li>
+                        }
+                    </ol>
+                </div>
+            </div>
+            <ol class="column-chart-labels" aria-hidden="true">
+                @foreach (var item in items)
+                {
+                    <li title="@item.Detail">@item.Label</li>
+                }
+            </ol>
+            <figcaption class="column-chart-caption">
+                Các kỳ được xếp từ doanh thu cao xuống thấp.
+                @if (Model.OtherCount > 0)
+                {
+                    <span>Còn @Model.OtherCount kỳ khác: @Model.OtherAmount.ToString("N0", culture) ₫.</span>
+                }
+                @if (items.Any(item => item.Amount < 0))
+                {
+                    <span>Cột màu đỏ biểu thị kỳ có doanh thu thuần âm do hàng trả được duyệt.</span>
+                }
+            </figcaption>
+        </figure>
+    }
+</section>

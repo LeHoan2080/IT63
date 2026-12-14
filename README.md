@@ -11,6 +11,19 @@
 
 Mở [database/seed-test-data.sql](./database/seed-test-data.sql) trong SQL Server Management Studio và chạy toàn bộ file (hoặc dùng `sqlcmd`). **Script có tính phá hủy:** trong database `booksalescore`, script xóa toàn bộ bảng và sequence hiện có (gồm schema cũ, dữ liệu nghiệp vụ và migration history), sau đó tạo schema hiện tại và nạp lại dữ liệu demo `TST-`. Chỉ chạy trên database local/test; hãy sao lưu trước nếu cần giữ dữ liệu khác.
 
+Nếu database đã có dữ liệu cần giữ, **không chạy `seed-test-data.sql`**. Hãy sao lưu database trước, rồi chạy lần lượt các script nâng cấp an toàn bên dưới trong SSMS (chọn database `booksalescore`, mở từng file và nhấn **Execute**):
+
+1. [database/add-product-categories.sql](./database/add-product-categories.sql)
+2. [database/add-stock-receipts.sql](./database/add-stock-receipts.sql)
+3. [database/add-stock-reopen.sql](./database/add-stock-reopen.sql)
+4. [database/add-suppliers.sql](./database/add-suppliers.sql)
+5. [database/add-sales-returns.sql](./database/add-sales-returns.sql)
+6. [database/add-book-price-history.sql](./database/add-book-price-history.sql)
+7. [database/add-sales-tax.sql](./database/add-sales-tax.sql)
+8. [database/add-sales-manager-role.sql](./database/add-sales-manager-role.sql)
+
+Các script nâng cấp trên có thể chạy lại và giữ dữ liệu nghiệp vụ; chạy theo thứ tự để các bảng phụ thuộc đã tồn tại trước khi thêm quan hệ. Không chạy script seed demo như một bước nâng cấp. Sau khi hoàn tất, kiểm tra cửa sổ **Messages** trong SSMS để chắc chắn từng script chạy không có lỗi.
+
 Tài khoản Administrator được tạo từ SQL:
 
 | Vai trò | Tên đăng nhập | Mật khẩu tạm |
@@ -49,13 +62,13 @@ Luồng nghiệp vụ gồm sách → khách hàng → báo giá → xác nhận
 
 **Ngành hàng** (`/ProductCategories`) quản lý cây phân loại sản phẩm: mã ngành hàng (duy nhất, chữ in hoa), tên ngành hàng và ngành hàng cấp cha (không được chọn chính nó hoặc ngành hàng con làm cha). Mọi vai trò được xem; chỉ Administrator được thêm/sửa/xóa. Trang chi tiết có smart button **Sản phẩm** dẫn tới danh sách sách thuộc ngành hàng đó, gồm cả ngành hàng con (`/Books?categoryId=…`).
 
-Với database đã có dữ liệu, chạy [database/add-product-categories.sql](./database/add-product-categories.sql): mỗi giá trị "Thể loại" cũ của sách được chuyển thành một ngành hàng gốc (`NH-001`, …) và sách được gắn vào ngành hàng tương ứng.
+Với database đã có dữ liệu, [database/add-product-categories.sql](./database/add-product-categories.sql) chuyển mỗi giá trị "Thể loại" cũ của sách thành một ngành hàng gốc (`NH-001`, …) và gắn sách vào ngành hàng tương ứng.
 
 ## Khách hàng và Nhà cung cấp
 
 Khách hàng và nhà cung cấp dùng chung bảng `Customers` (đối tác) với hai cờ `IsCustomer` / `IsSupplier`; phải tích ít nhất một. Đối tác tích cả hai xuất hiện ở cả màn hình **Khách hàng** (`/Customers`) và **Nhà cung cấp** (`/Suppliers`). Đối tác tạo từ màn hình Nhà cung cấp có mã `NCC-…` (dùng chung sequence với `CUS-…`). Đơn bán chỉ chọn được đối tác là khách hàng; phiếu nhập kho chỉ chọn được đối tác là nhà cung cấp.
 
-Với database đã có dữ liệu, chạy [database/add-suppliers.sql](./database/add-suppliers.sql) (sau `add-stock-receipts.sql`). Đối tác hiện có được giữ là khách hàng.
+Với database đã có dữ liệu, chạy [database/add-suppliers.sql](./database/add-suppliers.sql) sau `add-stock-receipts.sql`. Đối tác hiện có được giữ là khách hàng.
 
 ## Kho
 
@@ -76,10 +89,10 @@ Với database đã có dữ liệu, chạy [database/add-suppliers.sql](./datab
   - Doanh thu (báo cáo, tổng quan, chi tiết khách hàng) = đơn bán đã xác nhận − đơn trả đã duyệt, tính theo ngày duyệt; sách bán chạy tính theo số lượng thuần.
 - **Thanh trạng thái**: các màn hình chứng từ có trạng thái (đơn bán, phiếu nhập, phiếu xuất) hiển thị thanh trạng thái nằm ngang ở góc phải phía trên.
 
-Với database đã có dữ liệu, chạy [database/add-stock-receipts.sql](./database/add-stock-receipts.sql) để thêm các bảng/cột của phân hệ Kho (`InventoryBalances`, `StockIssues`, `StockIssueLines`, `AppSettings`) mà không xóa dữ liệu. Đơn bán đã xác nhận trước khi nâng cấp không có phiếu xuất kho. Chạy thêm [database/add-stock-reopen.sql](./database/add-stock-reopen.sql) để bổ sung trạng thái *Nháp* cho phiếu kho (tính năng Mở lại). Chạy [database/add-sales-returns.sql](./database/add-sales-returns.sql) để thêm đơn trả hàng bán (loại đơn, đơn gốc, lý do trả, loại phiếu nhập). Chạy [database/add-book-price-history.sql](./database/add-book-price-history.sql) để thêm bảng lịch sử giá bán sách (ghi giá hiện tại làm giá khởi tạo). Chạy [database/add-sales-tax.sql](./database/add-sales-tax.sql) để thêm cấu hình thuế bán hàng và cột thuế trên đơn bán (đơn cũ có thuế = 0). Các phiếu nhập tạo trước khi chạy script sẽ ở trạng thái *Chờ xác nhận*. Giao diện quản trị dùng ngôn ngữ tiếng Việt, VND và múi giờ `Asia/Ho_Chi_Minh`.
+Các phiếu nhập tạo trước khi chạy script sẽ ở trạng thái *Chờ xác nhận*; đơn bán đã xác nhận từ trước sẽ không tự có phiếu xuất kho và tồn kho khởi tạo. Lịch sử giá được khởi tạo bằng giá hiện tại của mỗi sách. Thuế của các đơn cũ mặc định bằng 0. Giao diện quản trị dùng ngôn ngữ tiếng Việt, VND và múi giờ `Asia/Ho_Chi_Minh`.
 
 ## Dữ liệu kiểm thử
 
 `database/seed-test-data.sql` là file SQL duy nhất để tạo schema và dữ liệu mẫu có tiền tố `TST-` cho tìm kiếm, lọc và phân trang.
 
-`database/seed-demo-data.sql` nạp bộ dữ liệu demo sát thực tế (mỗi loại 20 bản ghi: ngành hàng, sách, khách hàng, nhà cung cấp, phiếu nhập, đơn bán; phiếu xuất và tồn kho tính theo chứng từ). Script chỉ chạy trên database đã xóa dữ liệu nghiệp vụ và cần sẵn các user `admin`, `Hoan123` (SalesManager), `quyen123` (SalesStaff). Thông tin liên hệ trong dữ liệu là giả lập.
+`database/seed-demo-data.sql` nạp bộ dữ liệu demo sát thực tế (mỗi loại 20 bản ghi: ngành hàng, sách, khách hàng, nhà cung cấp, phiếu nhập, đơn bán; phiếu xuất và tồn kho tính theo chứng từ). Script yêu cầu schema mới nhất (chạy các script nâng cấp ở trên trước), database trống dữ liệu nghiệp vụ và có sẵn các user `admin`, `Hoan123` (SalesManager), `quyen123` (SalesStaff); thông tin liên hệ là giả lập. [database/seed-sales-returns.sql](./database/seed-sales-returns.sql) là dữ liệu mẫu bổ sung tùy chọn, chỉ chạy sau bộ demo, khi có đơn bán hợp lệ và user `Hoan123`; script sẽ dừng nếu đã có đơn trả hàng. Cả hai script này đều không phải script nâng cấp database đang sử dụng.

@@ -30,11 +30,8 @@
 }
 
 <section class="card mb-4">
-    <div class="card-header">
-        <h2 class="h6 mb-0">Tìm kiếm</h2>
-    </div>
     <div class="card-body">
-        <form method="get" asp-action="Index" class="row g-3 align-items-end">
+        <form method="get" asp-action="Index" class="row g-3 align-items-end search-filter-form">
             <div class="col-12 col-lg-6">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
@@ -91,8 +88,8 @@
                             <td class="text-end fw-semibold @(item.QuantityOnHand == 0 ? "text-danger" : "")">
                                 @item.QuantityOnHand.ToString("N0")
                             </td>
-                            <td>@item.Unit</td>
-                            <td class="text-nowrap text-muted">@item.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="table-center-cell">@item.Unit</td>
+                            <td class="table-date-cell text-muted">@item.UpdatedAt.ToString("dd/MM/yyyy HH:mm")</td>
                         </tr>
                     }
                 }

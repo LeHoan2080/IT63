@@ -34,11 +34,8 @@
 </div>
 
 <section class="card mb-4">
-    <div class="card-header">
-        <h2 class="h6 mb-0">Bộ lọc nhật ký</h2>
-    </div>
     <div class="card-body">
-        <form asp-controller="AuditLogs" asp-action="Index" method="get" class="row g-3 align-items-end">
+        <form asp-controller="AuditLogs" asp-action="Index" method="get" class="row g-3 align-items-end search-filter-form">
             <div class="col-12 col-lg-5">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input type="text" id="searchTerm" name="searchTerm" value="@searchTerm"
@@ -115,44 +112,44 @@
                     @foreach (var log in Model)
                     {
                         <tr>
-                            <td class="text-nowrap">
+                            <td class="table-date-cell">
                                 @TimeZoneInfo.ConvertTimeFromUtc(
                                     DateTime.SpecifyKind(log.CreatedAt, DateTimeKind.Utc),
                                     vietnamTimeZone).ToString("dd/MM/yyyy HH:mm:ss")
                             </td>
                             <td>@log.ActorName</td>
-                            <td>
+                            <td class="table-status-cell">
                                 @switch (log.Action)
                                 {
                                     case "Sent":
-                                        <span class="badge text-bg-info">Gửi chứng từ</span>
+                                        <span class="status-badge status-sent">Gửi chứng từ</span>
                                         break;
                                     case "Confirmed":
-                                        <span class="badge text-bg-success">Xác nhận</span>
+                                        <span class="status-badge status-confirmed">Xác nhận</span>
                                         break;
                                     case "Cancelled":
-                                        <span class="badge text-bg-danger">Hủy</span>
+                                        <span class="status-badge status-cancelled">Hủy</span>
                                         break;
                                     case "RoleChanged":
-                                        <span class="badge text-bg-warning">Đổi vai trò</span>
+                                        <span class="status-badge status-warning">Đổi vai trò</span>
                                         break;
                                     case "Created":
-                                        <span class="badge text-bg-primary">Tạo mới</span>
+                                        <span class="status-badge status-sent">Tạo mới</span>
                                         break;
                                     case "Updated":
-                                        <span class="badge text-bg-secondary">Cập nhật</span>
+                                        <span class="status-badge status-draft">Cập nhật</span>
                                         break;
                                     case "Completed":
-                                        <span class="badge text-bg-success">Hoàn thành</span>
+                                        <span class="status-badge status-confirmed">Hoàn thành</span>
                                         break;
                                     case "PriceChanged":
-                                        <span class="badge text-bg-info">Cập nhật giá</span>
+                                        <span class="status-badge status-sent">Cập nhật giá</span>
                                         break;
                                     case "Reopened":
-                                        <span class="badge text-bg-warning">Mở lại</span>
+                                        <span class="status-badge status-warning">Mở lại</span>
                                         break;
                                     default:
-                                        <span class="badge text-bg-secondary">@log.Action</span>
+                                        <span class="status-badge status-draft">@log.Action</span>
                                         break;
                                 }
                             </td>

@@ -44,15 +44,17 @@
         RevenueChartViewModel.ByBook => "Books",
         _ => "ProductCategories"
     };
-    var periodText = $"{Model.FromDate:dd/MM/yyyy} – {Model.ToDate:dd/MM/yyyy}";
 }
 
-<section class="app-panel h-100 revenue-chart-panel">
+<section class="revenue-chart-panel">
     <div class="panel-heading flex-wrap gap-2">
         <div>
             <h2 class="panel-title" id="revenue-chart-title">Doanh thu thuần theo @Model.DimensionLabel</h2>
             <p class="panel-caption">
-                @periodText@(Model.CategoryPath is null ? "" : $" · Ngành hàng: {Model.CategoryPath}") ·
+                @if (Model.CategoryPath is not null)
+                {
+                    <span>Ngành hàng: @Model.CategoryPath · </span>
+                }
                 sau thuế · đơn bán đã xác nhận trừ hàng trả đã duyệt
             </p>
         </div>
@@ -62,8 +64,13 @@
         </div>
     </div>
 
-    <form method="get" asp-controller="Home" asp-action="Index" class="revenue-chart-filters">
-        <div class="filter-field">
+    <form method="get" asp-controller="Home" asp-action="Index" class="revenue-chart-filters search-filter-form">
+        <input type="hidden" name="activeTab" value="dimension" />
+        <input type="hidden" name="trendBy" value="@Model.TrendInterval" />
+        <input type="hidden" name="trendFromMonth" value="@Model.TrendFromMonth.ToString("M/yyyy")" />
+        <input type="hidden" name="trendToMonth" value="@Model.TrendToMonth.ToString("M/yyyy")" />
+        <input type="hidden" name="trendTop" value="@Model.TrendTop" />
+        <div class="filter-field filter-field-group">
             <label for="groupBy" class="form-label">Xem theo</label>
             <select id="groupBy" name="groupBy" class="form-select form-select-sm">
                 <option value="category" selected="@(Model.GroupBy == RevenueChartViewModel.ByCategory)">Ngành hàng</option>
@@ -81,24 +88,26 @@
                 }
             </select>
         </div>
-        <div class="filter-field">
-            <label for="chartFrom" class="form-label">Từ ngày</label>
-            <input id="chartFrom" name="chartFrom" type="date" class="form-control form-control-sm"
-                   value="@Model.FromDate.ToString("yyyy-MM-dd")" />
-        </div>
-        <div class="filter-field">
-            <label for="chartTo" class="form-label">Đến ngày</label>
-            <input id="chartTo" name="chartTo" type="date" class="form-control form-control-sm"
-                   value="@Model.ToDate.ToString("yyyy-MM-dd")" />
-        </div>
         <div class="filter-field filter-field-narrow">
             <label for="top" class="form-label">Hiển thị</label>
             <select id="top" name="top" class="form-select form-select-sm">
-                @foreach (var n in new[] { 5, 10, 15 })
+                @foreach (var n in new[] { 5, 10, 15, 20 })
                 {
                     <option value="@n" selected="@(Model.Top == n)">Top @n</option>
                 }
             </select>
+        </div>
+        <div class="filter-date-range">
+            <div class="filter-field filter-field-date">
+                <label for="chartFrom" class="form-label">Từ ngày</label>
+                <input id="chartFrom" name="chartFrom" type="date" class="form-control form-control-sm"
+                       value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="filter-field filter-field-date">
+                <label for="chartTo" class="form-label">Đến ngày</label>
+                <input id="chartTo" name="chartTo" type="date" class="form-control form-control-sm"
+                       value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+            </div>
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn btn-sm btn-primary">Xem</button>
@@ -194,6 +203,10 @@
                 @if (Model.OtherCount > 0)
                 {
                     <span>Còn @Model.OtherCount @Model.DimensionLabel khác: @Model.OtherAmount.ToString("N0", culture) ₫.</span>
+                }
+                else if (items.Count < Model.Top)
+                {
+                    <span>Chỉ có @items.Count @Model.DimensionLabel có phát sinh giao dịch trong điều kiện đã chọn.</span>
                 }
                 @if (items.Any(i => i.Amount < 0))
                 {
