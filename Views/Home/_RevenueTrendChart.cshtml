@@ -45,6 +45,11 @@
 }
 
 <section class="revenue-chart-panel revenue-trend-panel">
+    @if (!string.IsNullOrWhiteSpace(Model.FilterError))
+    {
+        <div class="alert alert-warning py-2 mb-3 validation-summary-errors" role="alert">@Model.FilterError</div>
+    }
+
     <div class="panel-heading flex-wrap gap-2">
         <div>
             <h2 class="panel-title" id="revenue-trend-title">Doanh thu thuần theo thời gian</h2>
@@ -73,15 +78,15 @@
         </div>
         <div class="filter-field filter-field-month">
             <label for="trendFromMonth" class="form-label">Từ tháng</label>
-            <input id="trendFromMonth" name="trendFromMonth" type="text" inputmode="numeric" maxlength="7"
-                   placeholder="M/YYYY" autocomplete="off" class="form-control form-control-sm"
-                   value="@Model.FromMonth.ToString("M/yyyy", culture)" />
+            <input id="trendFromMonth" name="trendFromMonth" type="month"
+                   class="form-control form-control-sm"
+                   value="@Model.FromMonth.ToString("yyyy-MM", cultureInvariant)" />
         </div>
         <div class="filter-field filter-field-month">
             <label for="trendToMonth" class="form-label">Đến tháng</label>
-            <input id="trendToMonth" name="trendToMonth" type="text" inputmode="numeric" maxlength="7"
-                   placeholder="M/YYYY" autocomplete="off" class="form-control form-control-sm"
-                   value="@Model.ToMonth.ToString("M/yyyy", culture)" />
+            <input id="trendToMonth" name="trendToMonth" type="month"
+                   class="form-control form-control-sm"
+                   value="@Model.ToMonth.ToString("yyyy-MM", cultureInvariant)" />
         </div>
         <div class="filter-field filter-field-narrow">
             <label for="trendTop" class="form-label">Hiển thị</label>
@@ -93,16 +98,9 @@
             </select>
         </div>
         <div class="filter-actions">
-            <button type="submit" class="btn btn-sm btn-primary">Xem</button>
-            <a asp-controller="Home" asp-action="Index" asp-route-activeTab="dimension"
-               class="btn btn-sm btn-outline-secondary">Mặc định</a>
+            <button type="submit" class="btn btn-sm btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Xem</button>
         </div>
     </form>
-
-    @if (!string.IsNullOrWhiteSpace(Model.FilterError))
-    {
-        <div class="alert alert-warning py-2" role="alert">@Model.FilterError</div>
-    }
 
     @if (!Model.HasData)
     {

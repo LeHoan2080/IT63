@@ -7,13 +7,12 @@
 
 <section class="page-heading">
     <div>
-        <div class="eyebrow">Danh mục / Ngành hàng</div>
         <h1 class="page-title">Ngành hàng</h1>
         <p class="page-subtitle">Phân loại sản phẩm theo cây ngành hàng (ngành hàng cấp cha / cấp con).</p>
     </div>
     @if (isAdmin)
     {
-        <a asp-action="Create" class="btn btn-primary">＋ Thêm ngành hàng</a>
+        <a asp-action="Create" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Thêm ngành hàng</a>
     }
 </section>
 
@@ -25,8 +24,7 @@
                    class="form-control" placeholder="Mã hoặc tên ngành hàng" />
         </div>
         <div class="col-md-4 d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Lọc</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+            <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Lọc</button>
         </div>
     </div>
 </form>
@@ -67,7 +65,7 @@
                                     @category.CategoryName
                                 </span>
                             </td>
-                            <td class="text-muted">@(category.ParentFullPath ?? "—")</td>
+                            <td class="text-muted">@(category.ParentFullPath ?? "")</td>
                             <td class="text-end">
                                 <a asp-controller="Books" asp-action="Index" asp-route-categoryId="@category.ProductCategoryId"
                                    class="text-decoration-none">@category.ProductCount.ToString("N0")</a>
@@ -81,16 +79,16 @@
                                         </summary>
                                         <div class="table-action-buttons">
                                             <a asp-action="Details" asp-route-id="@category.ProductCategoryId"
-                                               class="btn btn-sm btn-outline-secondary">Xem</a>
+                                               class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "eye")Xem</a>
                                             <a asp-action="Edit" asp-route-id="@category.ProductCategoryId"
-                                               class="btn btn-sm btn-outline-primary">Sửa</a>
+                                               class="btn btn-sm btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Sửa</a>
                                         </div>
                                     </details>
                                 }
                                 else
                                 {
                                     <a asp-action="Details" asp-route-id="@category.ProductCategoryId"
-                                       class="btn btn-sm btn-outline-secondary">Xem</a>
+                                       class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "eye")Xem</a>
                                 }
                             </td>
                         </tr>

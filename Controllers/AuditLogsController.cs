@@ -61,10 +61,7 @@ public class AuditLogsController : Controller
         var totalItems = await query.CountAsync();
         var totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
 
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         var logs = await (
             from audit in query

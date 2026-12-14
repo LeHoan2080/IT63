@@ -49,6 +49,7 @@ public class RevenueChartViewModel
     public DateTime TrendFromMonth { get; set; }
     public DateTime TrendToMonth { get; set; }
     public int TrendTop { get; set; } = 10;
+    public string? FilterError { get; set; }
     public string? CategoryPath { get; set; }
     public List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> CategoryOptions { get; set; } = [];
     public List<RevenueChartItem> Items { get; set; } = [];

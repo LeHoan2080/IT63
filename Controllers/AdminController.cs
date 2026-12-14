@@ -46,6 +46,16 @@ public class AdminController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Settings(SystemSettingsViewModel model)
     {
+        if (!ModelState.IsValid)
+        {
+            model.AutoCompleteSalesIssue = await _settings.GetAutoCompleteSalesIssueAsync();
+            ModelState.Clear();
+            ModelState.AddModelError(
+                string.Empty,
+                "Dữ liệu cấu hình không hợp lệ. Cấu hình hiện tại chưa thay đổi.");
+            return View(model);
+        }
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var now = DateTime.UtcNow;
 

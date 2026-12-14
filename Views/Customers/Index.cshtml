@@ -6,24 +6,23 @@
 
 <section class="page-heading">
     <div>
-        <div class="eyebrow">Bán hàng / Khách hàng</div>
         <h1 class="page-title">Khách hàng</h1>
         <p class="page-subtitle">Danh bạ khách hàng và lịch sử bán hàng.</p>
     </div>
     @if (User.IsInRole("Administrator") || User.IsInRole("SalesManager") || User.IsInRole("SalesStaff"))
     {
-        <a asp-action="Create" class="btn btn-primary">＋ Thêm khách hàng</a>
+        <a asp-action="Create" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Thêm khách hàng</a>
     }
 </section>
 
-<form method="get" asp-action="Index" class="app-panel mb-3 search-filter-form">
+<form method="get" asp-action="Index" class="app-panel mb-3 search-filter-form directory-filter-form">
     <div class="row g-3 align-items-end">
-        <div class="col-md-6">
+        <div class="col-md-6 directory-filter-search">
             <label for="searchTerm" class="form-label">Tìm kiếm</label>
             <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
                    class="form-control" placeholder="Mã, tên, điện thoại hoặc email" />
         </div>
-        <div class="col-md-3">
+        <div class="col-md-3 directory-filter-status">
             <label for="status" class="form-label">Trạng thái</label>
             <select id="status" name="status" class="form-select">
                 <option value="">Tất cả</option>
@@ -31,15 +30,15 @@
                 <option value="inactive" selected="@(Model.Status == "inactive")">Ngừng hoạt động</option>
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Lọc</button>
+        <div class="col-md-3 d-flex gap-2 directory-filter-actions">
+            <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Lọc</button>
             <button type="submit"
                     formmethod="get"
                     formaction="@Url.Action("ExportPdf", "Customers")"
                     class="btn btn-outline-primary">
-                Xuất PDF
+                @await Html.PartialAsync("_ButtonIcon", "file")
+                PDF
             </button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
         </div>
     </div>
 </form>
@@ -73,18 +72,20 @@
                         <tr>
                             <td class="fw-semibold">@customer.CustomerCode</td>
                             <td>
-                                @customer.CustomerName
-                                @if (customer.CustomerCode == "CUS-WALKIN")
-                                {
-                                    <span class="badge text-bg-info ms-1">Khách lẻ</span>
-                                }
-                                @if (customer.IsSupplier)
-                                {
-                                    <span class="badge text-bg-light border ms-1">Cũng là NCC</span>
-                                }
+                                <div class="directory-name-cell">
+                                    <span>@customer.CustomerName</span>
+                                    @if (customer.CustomerCode == "CUS-WALKIN")
+                                    {
+                                        <span class="directory-name-note">Khách lẻ</span>
+                                    }
+                                    @if (customer.IsSupplier)
+                                    {
+                                        <span class="directory-name-note">Cũng là NCC</span>
+                                    }
+                                </div>
                             </td>
-                            <td>@(customer.Phone ?? "—")</td>
-                            <td>@(customer.Email ?? "—")</td>
+                            <td>@(customer.Phone ?? "")</td>
+                            <td>@(customer.Email ?? "")</td>
                             <td class="table-status-cell">
                                 <span class="status-badge @(customer.IsActive ? "status-confirmed" : "status-cancelled")">
                                     @(customer.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
@@ -97,14 +98,14 @@
                                     </summary>
                                     <div class="table-action-buttons">
                                         <a asp-action="Details" asp-route-id="@customer.CustomerId"
-                                           class="btn btn-sm btn-outline-secondary">Xem</a>
+                                           class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "eye")Xem</a>
                                         <a asp-controller="Sales" asp-action="Index"
                                            asp-route-customerId="@customer.CustomerId"
-                                           class="btn btn-sm btn-outline-secondary">Chứng từ</a>
+                                           class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "orders")Chứng từ</a>
                                         @if (customer.CustomerCode != "CUS-WALKIN")
                                         {
                                             <a asp-action="Edit" asp-route-id="@customer.CustomerId"
-                                               class="btn btn-sm btn-outline-primary">Sửa</a>
+                                               class="btn btn-sm btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Sửa</a>
                                         }
                                     </div>
                                 </details>

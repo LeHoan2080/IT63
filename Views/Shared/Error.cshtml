@@ -15,7 +15,7 @@
                 </p>
             }
             <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
-                Về trang chủ
+                @await Html.PartialAsync("_ButtonIcon", "home")Về trang chủ
             </a>
         </div>
     </section>

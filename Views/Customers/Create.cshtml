@@ -5,7 +5,6 @@
 }
 
 <div class="mb-4">
-    <div class="text-muted small mb-1">Danh bạ / Khách hàng</div>
     <h1 class="page-title mb-1">Thêm khách hàng</h1>
     <p class="text-muted mb-0">Mã khách hàng sẽ được hệ thống tạo tự động.</p>
 </div>
@@ -61,8 +60,8 @@
         }
     </div>
     <div class="card-footer d-flex justify-content-end gap-2">
-        <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
-        <button type="submit" class="btn btn-primary">Lưu khách hàng</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
+        <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "save")Lưu khách hàng</button>
     </div>
 </form>
 

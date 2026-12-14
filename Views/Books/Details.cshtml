@@ -7,7 +7,6 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
-        <div class="text-muted small mb-1">Danh mục / Sách / @Model.SKU</div>
         <h1 class="page-title mb-1">@Model.BookTitle</h1>
         <p class="text-muted mb-0">Thông tin chi tiết mặt hàng trong danh mục sách.</p>
     </div>
@@ -15,13 +14,14 @@
         @if (Model.CanUpdatePrice)
         {
             <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#updatePriceModal">
+                @await Html.PartialAsync("_ButtonIcon", "edit")
                 Cập nhật giá
             </button>
         }
-        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
+        <a asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "arrow-left")Quay lại danh sách</a>
         @if (User.IsInRole("Administrator"))
         {
-            <a asp-action="Edit" asp-route-id="@Model.BookId" class="btn btn-primary">Sửa sách</a>
+            <a asp-action="Edit" asp-route-id="@Model.BookId" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Sửa sách</a>
         }
     </div>
 </div>
@@ -117,7 +117,7 @@
                     {
                         <tr>
                             <td class="table-date-cell">@item.ChangedAt.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td class="text-end text-nowrap">@(item.OldPrice is decimal oldPrice ? oldPrice.ToString("N0", culture) + " ₫" : "—")</td>
+                            <td class="text-end text-nowrap">@(item.OldPrice is decimal oldPrice ? oldPrice.ToString("N0", culture) + " ₫" : "")</td>
                             <td class="text-end text-nowrap fw-semibold">@item.NewPrice.ToString("N0", culture) ₫</td>
                             <td class="text-end text-nowrap">
                                 @if (item.OldPrice is decimal before && before != item.NewPrice)
@@ -138,7 +138,7 @@
                                 }
                             </td>
                             <td>@item.Unit</td>
-                            <td>@(item.ChangedBy ?? "—")</td>
+                            <td>@(item.ChangedBy ?? "")</td>
                             <td class="text-break">@(item.Note ?? "")</td>
                         </tr>
                     }
@@ -191,8 +191,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-primary">Lưu giá mới</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</button>
+                    <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "save")Lưu giá mới</button>
                 </div>
             </form>
         </div>

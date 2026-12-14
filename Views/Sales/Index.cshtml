@@ -15,17 +15,20 @@
 
 <section class="page-heading">
     <div>
-        <div class="eyebrow">Bán hàng / Chứng từ</div>
         <h1 class="page-title">Báo giá / Đơn bán</h1>
         <p class="page-subtitle">Theo dõi vòng đời báo giá và đơn bán hàng.</p>
     </div>
     @if (User.IsInRole("Administrator") || User.IsInRole("SalesManager") || User.IsInRole("SalesStaff"))
     {
-        <a asp-action="Create" class="btn btn-primary">＋ Tạo báo giá</a>
+        <a asp-action="Create" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Tạo báo giá</a>
     }
 </section>
 
 <form asp-controller="Sales" asp-action="Index" method="get" class="app-panel mb-3 search-filter-form">
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3 validation-summary-errors" role="alert"></div>
+    }
     <div class="row g-3 align-items-end">
         <div class="col-lg-4">
             <label for="searchTerm" class="form-label">Tìm kiếm</label>
@@ -57,15 +60,14 @@
             {
                 <input type="hidden" name="customerId" value="@Model.CustomerId" />
             }
-            <button type="submit" class="btn btn-primary">Lọc</button>
+            <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Lọc</button>
             <button type="submit"
                     formmethod="get"
                     formaction="@Url.Action("ExportPdf", "Sales")"
                     class="btn btn-outline-primary">
-                Xuất PDF
+                @await Html.PartialAsync("_ButtonIcon", "file")
+                PDF
             </button>
-            <a asp-action="Index" asp-route-customerId="@Model.CustomerId"
-               class="btn btn-outline-secondary">Xóa</a>
         </div>
     </div>
     @if (Model.CustomerId.HasValue)
@@ -73,8 +75,6 @@
         <div class="small text-muted mt-3">Đang xem lịch sử chứng từ của một khách hàng.</div>
     }
 </form>
-
-<div asp-validation-summary="All" class="text-danger mb-3"></div>
 
 <section class="app-panel">
     @if (Model.SalesOrders.Count == 0)
@@ -125,10 +125,6 @@
                                          title="@order.CancellationReason">
                                         @order.CancellationReason
                                     </div>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">—</span>
                                 }
                             </td>
                             <td class="text-end text-nowrap">@order.TotalAfterTax.ToString("N0", culture) ₫</td>

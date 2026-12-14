@@ -6,15 +6,18 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
-        <div class="text-muted small mb-1">Cấu hình / Quản trị hệ thống</div>
         <h1 class="page-title mb-1">Cấu hình hệ thống</h1>
         <p class="text-muted mb-0">Thiết lập cách hệ thống xử lý nghiệp vụ kho.</p>
     </div>
-    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "arrow-left")Quay lại</a>
 </div>
 
 <form asp-action="Settings" method="post">
     @Html.AntiForgeryToken()
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3 validation-summary-errors" role="alert"></div>
+    }
     <section class="card mb-3">
         <div class="card-header">
             <h2 class="h6 mb-0">Kho - Xuất kho bán hàng</h2>
@@ -32,5 +35,5 @@
         </div>
     </section>
 
-    <button type="submit" class="btn btn-primary">Lưu cấu hình</button>
+    <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "save")Lưu cấu hình</button>
 </form>

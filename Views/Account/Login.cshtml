@@ -7,9 +7,9 @@
 
 <div class="auth-card">
     <div class="auth-brand">
-        <span class="brand-mark">B</span>
+        <img class="brand-logo" src="~/images/phuong-nam-logo.png" alt="" asp-append-version="true" />
         <span>
-            <strong>Book Sales</strong>
+            <strong>Nhà sách Phương Nam</strong>
             <span class="d-block text-muted small">QUẢN LÝ BÁN SÁCH</span>
         </span>
     </div>
@@ -66,7 +66,7 @@
 
         <button type="submit"
                 class="btn btn-primary w-100">
-            Đăng nhập
+            @await Html.PartialAsync("_ButtonIcon", "login")Đăng nhập
         </button>
     </form>
 </div>

@@ -6,7 +6,6 @@
 }
 
 <div class="mb-4">
-    <div class="text-muted small mb-1">Quản trị / Người dùng</div>
     <a asp-controller="Users"
        asp-action="Index"
        class="text-decoration-none">
@@ -77,8 +76,8 @@
 
             </div>
             <div class="card-footer d-flex justify-content-end gap-2">
-                <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
-                <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
+                <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Tạo tài khoản</button>
             </div>
         </form>
     </div>

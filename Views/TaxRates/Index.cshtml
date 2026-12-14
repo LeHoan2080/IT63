@@ -6,11 +6,10 @@
 
 <section class="page-heading">
     <div>
-        <div class="eyebrow">Danh mục / Thuế bán hàng</div>
         <h1 class="page-title">Thuế bán hàng</h1>
         <p class="page-subtitle">Các loại thuế dùng cho dòng sản phẩm trên đơn bán. Đơn đã lập giữ nguyên thuế suất tại thời điểm lập.</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">＋ Thêm loại thuế</a>
+    <a asp-action="Create" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Thêm loại thuế</a>
 </section>
 
 <section class="app-panel">
@@ -70,13 +69,13 @@
                                     <span aria-hidden="true">⋯</span>
                                 </summary>
                                 <div class="table-action-buttons">
-                                    <a asp-action="Edit" asp-route-id="@rate.TaxRateId" class="btn btn-sm btn-outline-primary">Sửa</a>
+                                    <a asp-action="Edit" asp-route-id="@rate.TaxRateId" class="btn btn-sm btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Sửa</a>
                                     @if (rate.UsedLineCount == 0)
                                     {
                                         <form asp-action="Delete" asp-route-id="@rate.TaxRateId" method="post"
                                               onsubmit="return confirm('Xóa loại thuế @rate.TaxCode?');">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">@await Html.PartialAsync("_ButtonIcon", "trash")Xóa</button>
                                         </form>
                                     }
                                 </div>

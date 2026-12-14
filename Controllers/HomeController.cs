@@ -62,6 +62,7 @@ public class HomeController : Controller
             trendToMonth,
             new DateTime(today.Year, 12, 1),
             out var invalidTrendEnd);
+        var reversedTrendRange = trendStartMonth > trendEndMonth;
         if (trendStartMonth > trendEndMonth)
         {
             (trendStartMonth, trendEndMonth) = (trendEndMonth, trendStartMonth);
@@ -137,6 +138,18 @@ public class HomeController : Controller
             groupBy, chartFrom ?? startDate, chartTo ?? endDate, top, categoryId, canViewAllOrders, userId);
         var revenueTrend = await BuildRevenueTrendAsync(
             trendBy, trendStartMonth, trendEndMonth, trendTop, canViewAllOrders, userId);
+        var invalidChartDate =
+            (ModelState.TryGetValue(nameof(chartFrom), out var chartFromState) &&
+             chartFromState.Errors.Count > 0) ||
+            (ModelState.TryGetValue(nameof(chartTo), out var chartToState) &&
+             chartToState.Errors.Count > 0);
+        var reversedChartRange = chartFrom.HasValue && chartTo.HasValue &&
+                                 chartFrom.Value.Date > chartTo.Value.Date;
+        revenueChart.FilterError = invalidChartDate
+            ? "Ngày lọc không hợp lệ. Vui lòng chọn lại ngày bắt đầu và ngày kết thúc."
+            : reversedChartRange
+                ? "Ngày bắt đầu sau ngày kết thúc; hệ thống đã tự đảo khoảng ngày."
+                : null;
         revenueChart.TrendInterval = revenueTrend.Interval;
         revenueChart.TrendFromMonth = revenueTrend.FromMonth;
         revenueChart.TrendToMonth = revenueTrend.ToMonth;
@@ -146,9 +159,20 @@ public class HomeController : Controller
         revenueTrend.DimensionToDate = revenueChart.ToDate;
         revenueTrend.DimensionTop = revenueChart.Top;
         revenueTrend.DimensionCategoryId = revenueChart.CategoryId;
-        revenueTrend.FilterError = invalidTrendStart || invalidTrendEnd
-            ? "Tháng không hợp lệ. Hãy nhập theo M/YYYY (ví dụ 1/2026); ô không hợp lệ đã được đặt về tháng mặc định."
-            : null;
+        var trendFilterErrors = new List<string>();
+        if (invalidTrendStart || invalidTrendEnd)
+        {
+            trendFilterErrors.Add("Tháng không hợp lệ; ô không hợp lệ đã được đặt về tháng mặc định.");
+        }
+
+        if (reversedTrendRange)
+        {
+            trendFilterErrors.Add("Tháng bắt đầu sau tháng kết thúc; hệ thống đã tự đảo khoảng tháng.");
+        }
+
+        revenueTrend.FilterError = trendFilterErrors.Count == 0
+            ? null
+            : string.Join(" ", trendFilterErrors);
 
         return View(new DashboardViewModel
         {

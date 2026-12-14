@@ -64,10 +64,7 @@ public class CustomersController : Controller
         var totalItems = await query.CountAsync();
         var totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
 
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         var customers = await query
             .OrderBy(c => c.CustomerId)
@@ -203,10 +200,7 @@ public class CustomersController : Controller
 
         var totalOrders = await ordersQuery.CountAsync();
         var totalPages = (int)Math.Ceiling(totalOrders / (double)pageSize);
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         var confirmedSummary = await ordersQuery
             .Where(order => order.Status == "Confirmed")

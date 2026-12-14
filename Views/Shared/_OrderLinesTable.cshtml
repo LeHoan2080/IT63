@@ -28,7 +28,7 @@
                     <td class="text-end text-nowrap">@line.UnitPrice.ToString("N0", culture) ₫</td>
                     <td class="text-end text-nowrap">@line.LineTotal.ToString("N0", culture) ₫</td>
                     <td class="text-end text-nowrap">
-                        <div>@(line.TaxCodeSnapshot ?? "—") · @BookSalesCore.Services.SalesTax.FormatRate(line.TaxRatePercent)</div>
+                        <div>@(string.IsNullOrWhiteSpace(line.TaxCodeSnapshot) ? "" : line.TaxCodeSnapshot + " · ")@BookSalesCore.Services.SalesTax.FormatRate(line.TaxRatePercent)</div>
                         <div class="small text-muted">@line.TaxAmount.ToString("N0", culture) ₫</div>
                     </td>
                     <td class="text-end text-nowrap fw-semibold">@line.LineTotalAfterTax.ToString("N0", culture) ₫</td>

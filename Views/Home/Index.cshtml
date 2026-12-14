@@ -7,14 +7,13 @@
 
 <section class="page-heading">
     <div>
-        <div class="eyebrow">Bán hàng / Tổng quan</div>
         <h1 class="page-title">Tổng quan bán hàng</h1>
         <p class="page-subtitle">
             Hiệu quả bán hàng tháng này
         </p>
     </div>
     <a asp-controller="Sales" asp-action="Create" class="btn btn-primary">
-        <span aria-hidden="true">＋</span> Tạo báo giá
+        @await Html.PartialAsync("_ButtonIcon", "plus")Tạo báo giá
     </a>
 </section>
 

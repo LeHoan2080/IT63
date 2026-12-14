@@ -6,21 +6,20 @@
 
 <section class="page-heading">
     <div>
-        <div class="eyebrow">Bán hàng / Nhà cung cấp</div>
         <h1 class="page-title">Nhà cung cấp</h1>
         <p class="page-subtitle">Danh bạ nhà cung cấp và lịch sử nhập kho.</p>
     </div>
-    <a asp-action="Create" class="btn btn-primary">＋ Thêm nhà cung cấp</a>
+    <a asp-action="Create" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Thêm nhà cung cấp</a>
 </section>
 
-<form method="get" asp-action="Index" class="app-panel mb-3 search-filter-form">
+<form method="get" asp-action="Index" class="app-panel mb-3 search-filter-form directory-filter-form">
     <div class="row g-3 align-items-end">
-        <div class="col-md-6">
+        <div class="col-md-6 directory-filter-search">
             <label for="searchTerm" class="form-label">Tìm kiếm</label>
             <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
                    class="form-control" placeholder="Mã, tên, điện thoại hoặc email" />
         </div>
-        <div class="col-md-3">
+        <div class="col-md-3 directory-filter-status">
             <label for="status" class="form-label">Trạng thái</label>
             <select id="status" name="status" class="form-select">
                 <option value="">Tất cả</option>
@@ -28,9 +27,8 @@
                 <option value="inactive" selected="@(Model.Status == "inactive")">Ngừng hoạt động</option>
             </select>
         </div>
-        <div class="col-md-3 d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Lọc</button>
-            <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+        <div class="col-md-3 d-flex gap-2 directory-filter-actions">
+            <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Lọc</button>
         </div>
     </div>
 </form>
@@ -64,14 +62,16 @@
                         <tr>
                             <td class="fw-semibold text-nowrap">@supplier.CustomerCode</td>
                             <td>
-                                @supplier.CustomerName
-                                @if (supplier.IsCustomer)
-                                {
-                                    <span class="badge text-bg-light border ms-1">Cũng là khách hàng</span>
-                                }
+                                <div class="directory-name-cell">
+                                    <span>@supplier.CustomerName</span>
+                                    @if (supplier.IsCustomer)
+                                    {
+                                        <span class="directory-name-note">Cũng là khách hàng</span>
+                                    }
+                                </div>
                             </td>
-                            <td>@(supplier.Phone ?? "—")</td>
-                            <td>@(supplier.Email ?? "—")</td>
+                            <td>@(supplier.Phone ?? "")</td>
+                            <td>@(supplier.Email ?? "")</td>
                             <td class="table-status-cell">
                                 <span class="status-badge @(supplier.IsActive ? "status-confirmed" : "status-cancelled")">
                                     @(supplier.IsActive ? "Đang hoạt động" : "Ngừng hoạt động")
@@ -84,15 +84,15 @@
                                     </summary>
                                     <div class="table-action-buttons">
                                         <a asp-action="Details" asp-route-id="@supplier.CustomerId"
-                                           class="btn btn-sm btn-outline-secondary">Xem</a>
+                                           class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "eye")Xem</a>
                                         @if (supplier.IsActive)
                                         {
                                             <a asp-controller="StockReceipts" asp-action="Create"
                                                asp-route-supplierId="@supplier.CustomerId"
-                                               class="btn btn-sm btn-outline-secondary">Nhập kho</a>
+                                               class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "inbound")Nhập kho</a>
                                         }
                                         <a asp-action="Edit" asp-route-id="@supplier.CustomerId"
-                                           class="btn btn-sm btn-outline-primary">Sửa</a>
+                                           class="btn btn-sm btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Sửa</a>
                                     </div>
                                 </details>
                             </td>

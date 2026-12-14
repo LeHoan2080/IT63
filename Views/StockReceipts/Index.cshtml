@@ -10,23 +10,26 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
-        <div class="text-muted small mb-1">Danh mục / Kho</div>
         <h1 class="page-title mb-1">Nhập kho</h1>
         <p class="text-muted mb-0">Theo dõi các phiếu nhập kho sách. Phiếu được cộng vào tồn kho sau khi quản lý xác nhận.</p>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a asp-controller="Inventory" asp-action="Index" class="btn btn-outline-secondary">Xem tồn kho</a>
-        <a asp-action="Create" class="btn btn-primary">Tạo phiếu nhập kho</a>
+        <a asp-controller="Inventory" asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "warehouse")Xem tồn kho</a>
+        <a asp-action="Create" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Tạo phiếu nhập kho</a>
     </div>
 </div>
 
 <section class="card mb-4">
     <div class="card-body">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3 validation-summary-errors" role="alert"></div>
+        }
         <form method="get" asp-action="Index" class="row g-3 align-items-end search-filter-form">
             <div class="col-12 col-lg-3">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
-                       class="form-control" placeholder="Số phiếu, nhà cung cấp, mã hoặc tên sản phẩm" />
+                       class="form-control" placeholder="Mã phiếu, nhà cung cấp, sản phẩm" />
             </div>
             <div class="col-6 col-lg-2">
                 <label for="status" class="form-label">Trạng thái</label>
@@ -56,8 +59,7 @@
                        value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
             </div>
             <div class="col-12 col-lg-1 d-flex flex-wrap gap-2">
-                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+                <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Lọc</button>
             </div>
         </form>
     </div>
@@ -111,7 +113,7 @@
                             <td class="text-end">@receipt.TotalQuantity.ToString("N0")</td>
                             <td class="table-actions-cell text-nowrap">
                                 <a asp-action="Details" asp-route-id="@receipt.StockReceiptId"
-                                   class="btn btn-sm btn-outline-secondary">Xem</a>
+                                   class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "eye")Xem</a>
                             </td>
                         </tr>
                     }

@@ -15,7 +15,6 @@
 
 <div class="page-heading align-items-start">
     <div>
-        <div class="eyebrow">Kho / Nhập kho / Chi tiết</div>
         <h1 class="page-title mb-1">Phiếu nhập kho @Model.ReceiptNumber</h1>
         <p class="text-muted mb-0">Tạo lúc @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")@(Model.CreatedBy is null ? "" : $" bởi {Model.CreatedBy}")</p>
     </div>
@@ -23,21 +22,21 @@
         <div class="page-actions-buttons">
             @if (Model.CanEdit)
             {
-                <a asp-action="Edit" asp-route-id="@Model.StockReceiptId" class="btn btn-outline-primary">Điều chỉnh</a>
+                <a asp-action="Edit" asp-route-id="@Model.StockReceiptId" class="btn btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Điều chỉnh</a>
             }
             @if (Model.CanConfirm)
             {
                 <form asp-action="Confirm" asp-route-id="@Model.StockReceiptId" method="post"
                       onsubmit="return confirm('Xác nhận phiếu @Model.ReceiptNumber? Số lượng trên phiếu sẽ được cộng vào tồn kho.');">
                     @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-primary">Xác nhận nhập kho</button>
+                    <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "check")Xác nhận nhập kho</button>
                 </form>
             }
             @if (Model.CanReopen)
             {
-                <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reopenModal">Mở lại</button>
+                <button type="button" class="btn btn-outline-warning" data-bs-toggle="modal" data-bs-target="#reopenModal">@await Html.PartialAsync("_ButtonIcon", "refresh")Mở lại</button>
             }
-            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "arrow-left")Quay lại danh sách</a>
         </div>
     </div>
 </div>

@@ -53,6 +53,28 @@ public class SalesReturnsController : Controller
             status = null;
         }
 
+        var invalidDateInput =
+            (ModelState.TryGetValue(nameof(fromDate), out var fromDateState) &&
+             fromDateState.Errors.Count > 0) ||
+            (ModelState.TryGetValue(nameof(toDate), out var toDateState) &&
+             toDateState.Errors.Count > 0);
+        if (invalidDateInput)
+        {
+            ModelState.Remove(nameof(fromDate));
+            ModelState.Remove(nameof(toDate));
+            ModelState.AddModelError(
+                string.Empty,
+                "Ngày lọc không hợp lệ. Vui lòng chọn lại ngày.");
+        }
+
+        if (fromDate.HasValue && toDate.HasValue &&
+            fromDate.Value.Date > toDate.Value.Date)
+        {
+            ModelState.AddModelError(
+                string.Empty,
+                "Ngày bắt đầu không được lớn hơn ngày kết thúc.");
+        }
+
         var query = ScopedReturns().AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -87,10 +109,7 @@ public class SalesReturnsController : Controller
             .Where(o => o.Status == "Confirmed")
             .SumAsync(o => (decimal?)o.TotalAfterTax) ?? 0m;
         var totalPages = totalItems == 0 ? 0 : (int)Math.Ceiling((double)totalItems / pageSize);
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         var items = await query
             .OrderByDescending(o => o.OrderDate)

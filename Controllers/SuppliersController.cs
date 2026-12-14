@@ -58,10 +58,7 @@ public class SuppliersController : Controller
 
         var totalItems = await query.CountAsync();
         var totalPages = (int)Math.Ceiling((double)totalItems / pageSize);
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         var suppliers = await query
             .OrderBy(c => c.CustomerName)
@@ -113,10 +110,7 @@ public class SuppliersController : Controller
 
         var totalReceipts = await receiptsQuery.CountAsync();
         var totalPages = (int)Math.Ceiling(totalReceipts / (double)pageSize);
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         var confirmed = receiptsQuery.Where(r => r.Status == StockReceipt.StatusConfirmed);
         var confirmedReceipts = await confirmed.CountAsync();

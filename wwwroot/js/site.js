@@ -137,6 +137,40 @@
 
     if (!toggle || !sidebar || !appShell) return;
 
+    const sidebarNav = sidebar.querySelector(".sidebar-nav");
+    const sidebarScrollKey = "booksales.sidebarScrollTop";
+
+    if (sidebarNav) {
+        const savedScrollTop = sessionStorage.getItem(sidebarScrollKey);
+        if (savedScrollTop !== null) {
+            const scrollTop = Number(savedScrollTop);
+            if (Number.isFinite(scrollTop)) {
+                sidebarNav.scrollTop = scrollTop;
+            }
+            sessionStorage.removeItem(sidebarScrollKey);
+        }
+
+        sidebarNav.addEventListener("click", (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) return;
+
+            const link = target.closest("a.sidebar-link");
+            if (
+                !link ||
+                link.target === "_blank" ||
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+            ) {
+                return;
+            }
+
+            sessionStorage.setItem(sidebarScrollKey, String(sidebarNav.scrollTop));
+        });
+    }
+
     const updateToggle = () => {
         const isExpanded = desktopQuery.matches
             ? !appShell.classList.contains("sidebar-collapsed")

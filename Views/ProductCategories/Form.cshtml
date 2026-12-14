@@ -6,7 +6,6 @@
 }
 
 <div class="mb-4">
-    <div class="text-muted small mb-1">Danh mục / Ngành hàng</div>
     <h1 class="page-title mb-1">@ViewData["Title"]</h1>
     <p class="text-muted mb-0">Mã ngành hàng là duy nhất và được lưu dạng chữ in hoa.</p>
 </div>
@@ -50,13 +49,13 @@
     <div class="card-footer d-flex justify-content-end gap-2">
         @if (isEdit)
         {
-            <a asp-action="Details" asp-route-id="@Model.ProductCategoryId" class="btn btn-outline-secondary">Hủy</a>
+            <a asp-action="Details" asp-route-id="@Model.ProductCategoryId" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
         }
         else
         {
-            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
         }
-        <button type="submit" class="btn btn-primary">Lưu ngành hàng</button>
+        <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "save")Lưu ngành hàng</button>
     </div>
 </form>
 

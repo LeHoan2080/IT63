@@ -17,9 +17,6 @@
 
 <section class="page-heading align-items-start">
     <div>
-        <div class="eyebrow">
-            <a asp-controller="SalesReturns" asp-action="Index">Đơn trả hàng</a> / @order.OrderNumber
-        </div>
         <h1 class="page-title">Đơn trả hàng @order.OrderNumber</h1>
         <p class="page-subtitle">
             Trả hàng cho đơn bán
@@ -30,25 +27,26 @@
         <div class="page-actions-buttons">
             @if (Model.CanEdit)
             {
-                <a asp-action="Edit" asp-route-id="@order.SalesOrderId" class="btn btn-outline-primary">Sửa</a>
+                <a asp-action="Edit" asp-route-id="@order.SalesOrderId" class="btn btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Sửa</a>
                 <form asp-action="Submit" asp-route-id="@order.SalesOrderId" method="post">
-                    <button type="submit" class="btn btn-outline-primary">Gửi duyệt</button>
+                    <button type="submit" class="btn btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "send")Gửi duyệt</button>
                 </form>
             }
             @if (Model.CanApprove)
             {
                 <form asp-action="Approve" asp-route-id="@order.SalesOrderId" method="post"
                       onsubmit="return confirm('Duyệt đơn trả @order.OrderNumber? Hệ thống sẽ sinh phiếu nhập kho và cộng lại tồn kho.');">
-                    <button type="submit" class="btn btn-primary">Duyệt đơn trả</button>
+                    <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "check")Duyệt đơn trả</button>
                 </form>
             }
             @if (Model.CanCancel)
             {
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelReturnModal">
+                    @await Html.PartialAsync("_ButtonIcon", "close")
                     @(order.Status == "Sent" && Model.CanApprove ? "Từ chối" : "Hủy đơn trả")
                 </button>
             }
-            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "arrow-left")Quay lại</a>
         </div>
     </div>
 </section>
@@ -198,8 +196,8 @@
                     <textarea id="cancelReason" name="reason" class="form-control" rows="3" maxlength="500" required></textarea>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
-                    <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@await Html.PartialAsync("_ButtonIcon", "close")Đóng</button>
+                    <button type="submit" class="btn btn-danger">@await Html.PartialAsync("_ButtonIcon", "trash")Xác nhận hủy</button>
                 </div>
             </form>
         </div>

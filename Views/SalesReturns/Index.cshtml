@@ -7,23 +7,26 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div>
-        <div class="text-muted small mb-1">Bán hàng / Đơn trả hàng</div>
         <h1 class="page-title mb-1">Đơn trả hàng bán</h1>
         <p class="text-muted mb-0">
             Đơn trả được tạo từ nút <strong>Trả hàng</strong> trên đơn bán đã xác nhận. Quản lý bán hàng duyệt thì hệ thống
             sinh phiếu nhập kho <em>Nhập trả hàng bán</em>, cộng lại tồn và giảm doanh thu.
         </p>
     </div>
-    <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">Danh sách đơn bán</a>
+    <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "arrow-left")Danh sách đơn bán</a>
 </div>
 
 <section class="card mb-4">
     <div class="card-body">
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" class="alert alert-danger py-2 mb-3 validation-summary-errors" role="alert"></div>
+        }
         <form method="get" asp-action="Index" class="row g-3 align-items-end search-filter-form">
             <div class="col-12 col-lg-4">
                 <label for="searchTerm" class="form-label">Từ khóa</label>
                 <input id="searchTerm" name="searchTerm" value="@Model.SearchTerm"
-                       class="form-control" placeholder="Số đơn trả, số đơn gốc, khách hàng" />
+                       class="form-control" placeholder="Mã đơn trả/gốc, khách hàng" />
             </div>
             <div class="col-6 col-lg-2">
                 <label for="status" class="form-label">Trạng thái</label>
@@ -46,8 +49,7 @@
                        value="@Model.ToDate?.ToString("yyyy-MM-dd")" />
             </div>
             <div class="col-6 col-lg-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Xóa lọc</a>
+                <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Lọc</button>
             </div>
         </form>
     </div>
@@ -98,7 +100,7 @@
                         <td class="text-end">@item.TotalQuantity.ToString("N0", culture)</td>
                         <td class="text-end text-nowrap">@item.TotalAmount.ToString("N0", culture) ₫</td>
                         <td class="table-actions-cell">
-                            <a asp-action="Details" asp-route-id="@item.SalesReturnId" class="btn btn-sm btn-outline-secondary">Xem</a>
+                            <a asp-action="Details" asp-route-id="@item.SalesReturnId" class="btn btn-sm btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "eye")Xem</a>
                         </td>
                     </tr>
                 }

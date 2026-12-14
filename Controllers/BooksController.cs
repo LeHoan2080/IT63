@@ -87,10 +87,7 @@ public class BooksController : Controller
 
         // Nếu trang được yêu cầu vượt quá tổng số trang,
         // đưa người dùng về trang cuối cùng hợp lệ.
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         // Chỉ lấy dữ liệu của trang hiện tại từ database.
         var books = await query

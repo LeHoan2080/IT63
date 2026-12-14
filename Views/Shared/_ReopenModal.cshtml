@@ -15,8 +15,8 @@
                           placeholder="Ví dụ: Nhập sai số lượng, sai sản phẩm..."></textarea>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
-                <button type="submit" class="btn btn-warning">Mở lại về Nháp</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@await Html.PartialAsync("_ButtonIcon", "close")Đóng</button>
+                <button type="submit" class="btn btn-warning">@await Html.PartialAsync("_ButtonIcon", "refresh")Mở lại về Nháp</button>
             </div>
         </form>
     </div>

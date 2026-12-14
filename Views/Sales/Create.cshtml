@@ -7,7 +7,6 @@
 
 <section class="page-heading">
     <div>
-        <div class="eyebrow">Bán hàng / Báo giá / Mới</div>
         <h1 class="page-title">Tạo báo giá</h1>
         <p class="page-subtitle">Chứng từ mới được lưu ở trạng thái nháp.</p>
     </div>
@@ -83,15 +82,16 @@
                                 </select>
                             </td>
                             <td class="text-end text-nowrap">
-                                <div class="available-cell fw-semibold">—</div>
+                                <div class="available-cell fw-semibold"></div>
                                 <div class="available-warning small text-danger d-none">Vượt tồn khả dụng</div>
                             </td>
                             <td>
                                 <input name="Lines[@i].Quantity" type="number" min="1" max="100000"
                                        value="@Model.Lines[i].Quantity" class="form-control quantity-input" required />
+                                <span asp-validation-for="Lines[i].Quantity" class="text-danger small"></span>
                             </td>
-                            <td class="text-end text-nowrap unit-price">—</td>
-                            <td class="text-end text-nowrap line-total">—</td>
+                            <td class="text-end text-nowrap unit-price"></td>
+                            <td class="text-end text-nowrap line-total"></td>
                             <td>
                                 <select name="Lines[@i].TaxRateId" class="form-select tax-select" aria-label="Thuế">
                                     <option value="" data-rate="0">Không áp thuế</option>
@@ -104,12 +104,12 @@
                                         </option>
                                     }
                                 </select>
-                                <div class="small text-muted mt-1 tax-amount">—</div>
+                                <div class="small text-muted mt-1 tax-amount d-none"></div>
                             </td>
-                            <td class="text-end text-nowrap fw-semibold line-total-after-tax">—</td>
+                            <td class="text-end text-nowrap fw-semibold line-total-after-tax"></td>
                             <td>
                                 <button type="button" class="btn btn-sm btn-outline-danger remove-line"
-                                        aria-label="Xóa dòng sách">×</button>
+                                        aria-label="Xóa dòng sách">@await Html.PartialAsync("_ButtonIcon", "trash")</button>
                             </td>
                         </tr>
                     }
@@ -117,7 +117,7 @@
             </table>
         </div>
         <div class="add-line-row">
-            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">＋ Thêm dòng</button>
+            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Thêm dòng</button>
         </div>
         <span asp-validation-for="Lines" class="text-danger d-block mt-2"></span>
         <div class="order-total">
@@ -144,8 +144,8 @@
     </section>
 
     <div class="d-flex flex-wrap gap-2 mt-3">
-        <button type="submit" class="btn btn-primary">Lưu bản nháp</button>
-        <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "save")Lưu bản nháp</button>
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
     </div>
 </form>
 
@@ -192,14 +192,15 @@
                         : selectedPrice;
                     const lineTotal = Number.isFinite(price) ? price * quantity : 0;
                     row.querySelector(".unit-price").textContent =
-                        Number.isFinite(price) ? `${formatter.format(price)} ₫` : "—";
+                        Number.isFinite(price) ? `${formatter.format(price)} ₫` : "";
                     row.querySelector(".line-total").textContent =
-                        Number.isFinite(price) ? `${formatter.format(lineTotal)} ₫` : "—";
+                        Number.isFinite(price) ? `${formatter.format(lineTotal)} ₫` : "";
                     const tax = Number.isFinite(price) ? Math.round(lineTotal * taxRateOf(row) / 100) : 0;
-                    row.querySelector(".tax-amount").textContent =
-                        Number.isFinite(price) ? `Thuế: ${formatter.format(tax)} ₫` : "—";
+                    const taxAmount = row.querySelector(".tax-amount");
+                    taxAmount.textContent = Number.isFinite(price) ? `Thuế: ${formatter.format(tax)} ₫` : "";
+                    taxAmount.classList.toggle("d-none", !Number.isFinite(price));
                     row.querySelector(".line-total-after-tax").textContent =
-                        Number.isFinite(price) ? `${formatter.format(lineTotal + tax)} ₫` : "—";
+                        Number.isFinite(price) ? `${formatter.format(lineTotal + tax)} ₫` : "";
                     totalTax += tax;
                     total += lineTotal;
                 });
@@ -229,7 +230,7 @@
                     const cell = row.querySelector(".available-cell");
                     const warning = row.querySelector(".available-warning");
                     if (!select.value) {
-                        cell.textContent = "—";
+                        cell.textContent = "";
                         cell.classList.remove("text-danger");
                         warning.classList.add("d-none");
                         return;

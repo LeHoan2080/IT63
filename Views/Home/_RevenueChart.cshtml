@@ -47,6 +47,11 @@
 }
 
 <section class="revenue-chart-panel">
+    @if (!string.IsNullOrWhiteSpace(Model.FilterError))
+    {
+        <div class="alert alert-warning py-2 mb-3 validation-summary-errors" role="alert">@Model.FilterError</div>
+    }
+
     <div class="panel-heading flex-wrap gap-2">
         <div>
             <h2 class="panel-title" id="revenue-chart-title">Doanh thu thuần theo @Model.DimensionLabel</h2>
@@ -110,8 +115,7 @@
             </div>
         </div>
         <div class="filter-actions">
-            <button type="submit" class="btn btn-sm btn-primary">Xem</button>
-            <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary">Mặc định</a>
+            <button type="submit" class="btn btn-sm btn-primary">@await Html.PartialAsync("_ButtonIcon", "filter")Xem</button>
         </div>
     </form>
 
@@ -250,7 +254,7 @@
                                 </td>
                                 <td class="text-end">@item.Quantity.ToString("N0", culture)</td>
                                 <td class="text-end text-nowrap">@item.Amount.ToString("N0", culture) ₫</td>
-                                <td class="text-end">@(Model.Total > 0 ? (item.Amount / Model.Total).ToString("P1", culture) : "—")</td>
+                                <td class="text-end">@(Model.Total > 0 ? (item.Amount / Model.Total).ToString("P1", culture) : "")</td>
                             </tr>
                         }
                         @if (Model.OtherCount > 0)
@@ -260,7 +264,7 @@
                                 <td>Khác (@Model.OtherCount)</td>
                                 <td></td>
                                 <td class="text-end text-nowrap">@Model.OtherAmount.ToString("N0", culture) ₫</td>
-                                <td class="text-end">@(Model.Total > 0 ? (Model.OtherAmount / Model.Total).ToString("P1", culture) : "—")</td>
+                                <td class="text-end">@(Model.Total > 0 ? (Model.OtherAmount / Model.Total).ToString("P1", culture) : "")</td>
                             </tr>
                         }
                     </tbody>

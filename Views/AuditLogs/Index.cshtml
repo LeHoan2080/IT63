@@ -28,53 +28,54 @@
 }
 
 <div class="mb-4">
-    <div class="text-muted small mb-1">Quản trị</div>
     <h1 class="page-title mb-1">Nhật ký kiểm toán</h1>
     <p class="text-muted mb-0">Tra cứu thao tác quan trọng, người thực hiện và thay đổi liên quan.</p>
 </div>
 
 <section class="card mb-4">
     <div class="card-body">
-        <form asp-controller="AuditLogs" asp-action="Index" method="get" class="row g-3 align-items-end search-filter-form">
-            <div class="col-12 col-lg-5">
-                <label for="searchTerm" class="form-label">Từ khóa</label>
-                <input type="text" id="searchTerm" name="searchTerm" value="@searchTerm"
-                       class="form-control" placeholder="Mã đối tượng, người dùng, nội dung..." />
-            </div>
-            <div class="col-12 col-md-4 col-lg-3">
-                <label for="actionFilter" class="form-label">Thao tác</label>
-                <select id="actionFilter" name="actionFilter" class="form-select">
-                    <option value="">Tất cả thao tác</option>
-                    <option value="Sent" selected="@(actionFilter == "Sent")">Gửi chứng từ</option>
-                    <option value="Confirmed" selected="@(actionFilter == "Confirmed")">Xác nhận chứng từ</option>
-                    <option value="Cancelled" selected="@(actionFilter == "Cancelled")">Hủy chứng từ</option>
-                    <option value="Completed" selected="@(actionFilter == "Completed")">Hoàn thành phiếu kho</option>
-                    <option value="Reopened" selected="@(actionFilter == "Reopened")">Mở lại / chuyển nháp</option>
-                    <option value="PriceChanged" selected="@(actionFilter == "PriceChanged")">Cập nhật giá bán</option>
-                    <option value="RoleChanged" selected="@(actionFilter == "RoleChanged")">Thay đổi vai trò</option>
-                    <option value="Created" selected="@(actionFilter == "Created")">Tạo mới</option>
-                    <option value="Updated" selected="@(actionFilter == "Updated")">Cập nhật</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-4 col-lg-2">
-                <label for="entityName" class="form-label">Đối tượng</label>
-                <select id="entityName" name="entityName" class="form-select">
-                    <option value="">Tất cả</option>
-                    <option value="SalesOrder" selected="@(entityName == "SalesOrder")">Chứng từ bán hàng</option>
-                    <option value="SalesReturn" selected="@(entityName == "SalesReturn")">Đơn trả hàng bán</option>
-                    <option value="User" selected="@(entityName == "User")">Người dùng</option>
-                    <option value="StockReceipt" selected="@(entityName == "StockReceipt")">Phiếu nhập kho</option>
-                    <option value="StockIssue" selected="@(entityName == "StockIssue")">Phiếu xuất kho</option>
-                    <option value="TaxRate" selected="@(entityName == "TaxRate")">Thuế bán hàng</option>
-                    <option value="Book" selected="@(entityName == "Book")">Sách</option>
-                    <option value="AppSetting" selected="@(entityName == "AppSetting")">Cấu hình hệ thống</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-4 col-lg-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary">
-                    Lọc
-                </button>
-                <a asp-action="Index" class="btn btn-outline-secondary">Xóa</a>
+        <form asp-controller="AuditLogs" asp-action="Index" method="get" class="search-filter-form directory-filter-form">
+            <div class="row g-3 align-items-end">
+                <div class="col-12 directory-filter-search">
+                    <label for="searchTerm" class="form-label">Từ khóa</label>
+                    <input type="text" id="searchTerm" name="searchTerm" value="@searchTerm"
+                           class="form-control" placeholder="Mã đối tượng, người dùng, nội dung" />
+                </div>
+                <div class="col-12 directory-filter-status">
+                    <label for="actionFilter" class="form-label">Thao tác</label>
+                    <select id="actionFilter" name="actionFilter" class="form-select">
+                        <option value="">Tất cả thao tác</option>
+                        <option value="Sent" selected="@(actionFilter == "Sent")">Gửi chứng từ</option>
+                        <option value="Confirmed" selected="@(actionFilter == "Confirmed")">Xác nhận chứng từ</option>
+                        <option value="Cancelled" selected="@(actionFilter == "Cancelled")">Hủy chứng từ</option>
+                        <option value="Completed" selected="@(actionFilter == "Completed")">Hoàn thành phiếu kho</option>
+                        <option value="Reopened" selected="@(actionFilter == "Reopened")">Mở lại / chuyển nháp</option>
+                        <option value="PriceChanged" selected="@(actionFilter == "PriceChanged")">Cập nhật giá bán</option>
+                        <option value="RoleChanged" selected="@(actionFilter == "RoleChanged")">Thay đổi vai trò</option>
+                        <option value="Created" selected="@(actionFilter == "Created")">Tạo mới</option>
+                        <option value="Updated" selected="@(actionFilter == "Updated")">Cập nhật</option>
+                    </select>
+                </div>
+                <div class="col-12 directory-filter-status">
+                    <label for="entityName" class="form-label">Đối tượng</label>
+                    <select id="entityName" name="entityName" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="SalesOrder" selected="@(entityName == "SalesOrder")">Chứng từ bán hàng</option>
+                        <option value="SalesReturn" selected="@(entityName == "SalesReturn")">Đơn trả hàng bán</option>
+                        <option value="User" selected="@(entityName == "User")">Người dùng</option>
+                        <option value="StockReceipt" selected="@(entityName == "StockReceipt")">Phiếu nhập kho</option>
+                        <option value="StockIssue" selected="@(entityName == "StockIssue")">Phiếu xuất kho</option>
+                        <option value="TaxRate" selected="@(entityName == "TaxRate")">Thuế bán hàng</option>
+                        <option value="Book" selected="@(entityName == "Book")">Sách</option>
+                        <option value="AppSetting" selected="@(entityName == "AppSetting")">Cấu hình hệ thống</option>
+                    </select>
+                </div>
+                <div class="col-12 d-flex gap-2 directory-filter-actions">
+                    <button type="submit" class="btn btn-primary">
+                        @await Html.PartialAsync("_ButtonIcon", "filter")
+                        Lọc
+                    </button>
+                </div>
             </div>
         </form>
     </div>
@@ -86,7 +87,16 @@
         <span class="text-muted small">Hiển thị @firstItem–@lastItem / @totalItems bản ghi</span>
     </div>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0 audit-log-table">
+            <colgroup>
+                <col style="width: 14%;" />
+                <col style="width: 9%;" />
+                <col style="width: 14%;" />
+                <col style="width: 13%;" />
+                <col style="width: 16%;" />
+                <col style="width: 16%;" />
+                <col style="width: 18%;" />
+            </colgroup>
             <thead>
                 <tr>
                     <th>Thời gian</th>
@@ -112,13 +122,13 @@
                     @foreach (var log in Model)
                     {
                         <tr>
-                            <td class="table-date-cell">
+                            <td class="table-date-cell" data-label="Thời gian">
                                 @TimeZoneInfo.ConvertTimeFromUtc(
                                     DateTime.SpecifyKind(log.CreatedAt, DateTimeKind.Utc),
                                     vietnamTimeZone).ToString("dd/MM/yyyy HH:mm:ss")
                             </td>
-                            <td>@log.ActorName</td>
-                            <td class="table-status-cell">
+                            <td data-label="Người thực hiện">@log.ActorName</td>
+                            <td class="table-status-cell" data-label="Thao tác">
                                 @switch (log.Action)
                                 {
                                     case "Sent":
@@ -153,18 +163,20 @@
                                         break;
                                 }
                             </td>
-                            <td>
-                                <div>@log.EntityName</div>
-                                <small class="text-muted text-break">@log.EntityId</small>
+                            <td data-label="Đối tượng">
+                                <div class="audit-log-entity">
+                                    <div>@log.EntityName</div>
+                                    <small class="text-muted text-break">@log.EntityId</small>
+                                </div>
                             </td>
-                            <td class="text-break" style="min-width: 140px; max-width: 240px;">
-                                @(string.IsNullOrWhiteSpace(log.OldValue) ? "—" : log.OldValue)
+                            <td class="text-break" data-label="Giá trị cũ">
+                                @(string.IsNullOrWhiteSpace(log.OldValue) ? "" : log.OldValue)
                             </td>
-                            <td class="text-break" style="min-width: 140px; max-width: 240px;">
-                                @(string.IsNullOrWhiteSpace(log.NewValue) ? "—" : log.NewValue)
+                            <td class="text-break" data-label="Giá trị mới">
+                                @(string.IsNullOrWhiteSpace(log.NewValue) ? "" : log.NewValue)
                             </td>
-                            <td class="text-break" style="min-width: 140px; max-width: 240px;">
-                                @(string.IsNullOrWhiteSpace(log.Reason) ? "—" : log.Reason)
+                            <td class="text-break" data-label="Lý do">
+                                @(string.IsNullOrWhiteSpace(log.Reason) ? "" : log.Reason)
                             </td>
                         </tr>
                     }
@@ -174,17 +186,17 @@
     </div>
     @if (totalPages > 1)
     {
-        <div class="card-footer d-flex justify-content-between align-items-center">
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
             <span class="small text-muted">Trang @currentPage / @totalPages</span>
             <div class="btn-group">
                 <a asp-action="Index" asp-route-page="@(currentPage - 1)"
                    asp-route-searchTerm="@searchTerm" asp-route-actionFilter="@actionFilter"
                    asp-route-entityName="@entityName"
-                   class="btn btn-sm btn-outline-secondary @((currentPage <= 1) ? "disabled" : "")">Trước</a>
+                   class="btn btn-sm btn-outline-secondary @((currentPage <= 1) ? "disabled" : "")">@await Html.PartialAsync("_ButtonIcon", "arrow-left")Trước</a>
                 <a asp-action="Index" asp-route-page="@(currentPage + 1)"
                    asp-route-searchTerm="@searchTerm" asp-route-actionFilter="@actionFilter"
                    asp-route-entityName="@entityName"
-                   class="btn btn-sm btn-outline-secondary @((currentPage >= totalPages) ? "disabled" : "")">Sau</a>
+                   class="btn btn-sm btn-outline-secondary @((currentPage >= totalPages) ? "disabled" : "")">Sau @await Html.PartialAsync("_ButtonIcon", "arrow-right")</a>
             </div>
         </div>
     }

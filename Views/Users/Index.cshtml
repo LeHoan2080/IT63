@@ -6,7 +6,6 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <div class="text-muted small mb-1">Quản trị</div>
         <h1 class="page-title mb-1">Người dùng</h1>
         <p class="text-muted mb-0">
             Quản lý tài khoản, vai trò và trạng thái truy cập.
@@ -16,7 +15,7 @@
     <a asp-controller="Users"
        asp-action="Create"
        class="btn btn-primary">
-        + Tạo tài khoản
+        @await Html.PartialAsync("_ButtonIcon", "plus")Tạo tài khoản
     </a>
 </div>
 
@@ -44,7 +43,7 @@
             <button type="button"
                     class="btn btn-sm btn-outline-dark"
                     onclick="copyTemporaryPassword()">
-                Sao chép mật khẩu
+                @await Html.PartialAsync("_ButtonIcon", "copy")Sao chép mật khẩu
             </button>
         </div>
 
@@ -149,7 +148,7 @@
                                                 data-bs-target="#changeRole-@user.Id"
                                                 aria-expanded="false"
                                                 aria-controls="changeRole-@user.Id">
-                                            Đổi vai trò
+                                            @await Html.PartialAsync("_ButtonIcon", "settings")Đổi vai trò
                                         </button>
 
                                         <form asp-action="ResetPassword"
@@ -159,7 +158,7 @@
                                             @Html.AntiForgeryToken()
                                             <button type="submit"
                                                     class="btn btn-sm btn-outline-primary">
-                                                Cấp lại mật khẩu
+                                                @await Html.PartialAsync("_ButtonIcon", "lock")Cấp lại mật khẩu
                                             </button>
                                         </form>
 
@@ -170,6 +169,7 @@
                                             @Html.AntiForgeryToken()
                                             <button type="submit"
                                                     class="btn btn-sm @(user.IsLockedOut ? "btn-outline-success" : "btn-outline-danger")">
+                                                @await Html.PartialAsync("_ButtonIcon", user.IsLockedOut ? "unlock" : "lock")
                                                 @(user.IsLockedOut ? "Mở khóa" : "Khóa tài khoản")
                                             </button>
                                         </form>
@@ -237,7 +237,7 @@
                                             <button type="submit"
                                                     class="btn btn-primary"
                                                     onclick="return confirm('Bạn có chắc muốn thay đổi vai trò của tài khoản @user.UserName?');">
-                                                Lưu thay đổi
+                                                @await Html.PartialAsync("_ButtonIcon", "save")Lưu thay đổi
                                             </button>
                                         </div>
 

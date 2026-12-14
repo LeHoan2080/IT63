@@ -34,10 +34,6 @@
 
 <section class="page-heading align-items-start">
     <div>
-        <div class="eyebrow">
-            <a asp-controller="Sales" asp-action="Index">Bán hàng</a>
-            / @Model.OrderNumber
-        </div>
         <h1 class="page-title">@Model.OrderNumber</h1>
         <p class="page-subtitle">Thông tin báo giá và lịch sử xử lý chứng từ.</p>
     </div>
@@ -46,40 +42,40 @@
         @if (canManage && Model.Status == "Draft")
         {
             <a asp-action="Edit" asp-route-id="@Model.SalesOrderId"
-               class="btn btn-outline-primary">Sửa bản nháp</a>
+               class="btn btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "edit")Sửa bản nháp</a>
         }
         @if (canManage && Model.Status == "Draft")
         {
             <form asp-action="Send" asp-route-id="@Model.SalesOrderId" method="post">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-primary">Đánh dấu đã gửi</button>
+                <button type="submit" class="btn btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "send")Đánh dấu đã gửi</button>
             </form>
         }
         @if (canConfirm && (Model.Status is "Draft" or "Sent"))
         {
             <form asp-action="Confirm" asp-route-id="@Model.SalesOrderId" method="post">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-primary">Xác nhận</button>
+                <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "check")Xác nhận</button>
             </form>
         }
         @if (canResetToDraft)
         {
             <form asp-action="ResetToDraft" asp-route-id="@Model.SalesOrderId" method="post">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-primary">Chuyển nháp</button>
+                <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "refresh")Chuyển nháp</button>
             </form>
         }
         @if (canCreateReturn)
         {
             <a asp-controller="SalesReturns" asp-action="Create" asp-route-originalId="@Model.SalesOrderId"
-               class="btn btn-outline-warning">Trả hàng</a>
+               class="btn btn-outline-warning">@await Html.PartialAsync("_ButtonIcon", "return")Trả hàng</a>
         }
         @if (canCancel)
         {
             <a asp-action="Cancel" asp-route-id="@Model.SalesOrderId"
-               class="btn btn-outline-danger">Hủy chứng từ</a>
+               class="btn btn-outline-danger">@await Html.PartialAsync("_ButtonIcon", "close")Hủy chứng từ</a>
         }
-        <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "arrow-left")Quay lại</a>
         </div>
     </div>
 </section>

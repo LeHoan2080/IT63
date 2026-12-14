@@ -42,10 +42,7 @@ public class InventoryController : Controller
         var totalItems = await query.CountAsync();
         var totalProducts = await query.Select(x => x.BookId).Distinct().CountAsync();
         var totalPages = totalItems == 0 ? 0 : (int)Math.Ceiling((double)totalItems / pageSize);
-        if (totalPages > 0 && page > totalPages)
-        {
-            page = totalPages;
-        }
+        page = totalPages == 0 ? 1 : Math.Min(page, totalPages);
 
         var items = await query
             .OrderBy(x => x.Book.BookTitle)

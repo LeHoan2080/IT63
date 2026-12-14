@@ -1,4 +1,4 @@
-# Book Sales Core
+# Nhà sách Phương Nam
 
 Ứng dụng MVC quản lý danh mục sách, khách hàng, báo giá/đơn bán và báo cáo doanh số.
 

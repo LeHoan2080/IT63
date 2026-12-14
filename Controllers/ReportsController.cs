@@ -44,8 +44,25 @@ public class ReportsController : Controller
             DateTime.UtcNow,
             _vietnamTimeZone).Date;
 
-        var startDate = fromDate?.Date ?? today.AddDays(-29);
-        var endDate = toDate?.Date ?? today;
+        var monthStart = new DateTime(today.Year, today.Month, 1);
+        var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+        var startDate = fromDate?.Date ?? monthStart;
+        var endDate = toDate?.Date ?? monthEnd;
+
+        if (!ModelState.IsValid)
+        {
+            ModelState.Remove(nameof(fromDate));
+            ModelState.Remove(nameof(toDate));
+            ModelState.AddModelError(
+                string.Empty,
+                "Ngày lọc không hợp lệ. Vui lòng chọn lại ngày.");
+
+            return View(new ReportsIndexViewModel
+            {
+                FromDate = startDate,
+                ToDate = endDate
+            });
+        }
 
         if (startDate > endDate)
         {

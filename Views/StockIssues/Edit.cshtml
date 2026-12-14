@@ -6,7 +6,6 @@
 
 <section class="page-heading align-items-start">
     <div>
-        <div class="eyebrow">Kho / Xuất kho bán hàng / @Model.IssueNumber</div>
         <h1 class="page-title">Điều chỉnh phiếu xuất kho @Model.IssueNumber</h1>
         <p class="page-subtitle">Sửa ngày xuất, ghi chú và danh sách sản phẩm. Tồn kho chỉ bị trừ khi phiếu được hoàn thành.</p>
     </div>
@@ -66,7 +65,7 @@
                     @for (var i = 0; i < Model.Lines.Count; i++)
                     {
                         <tr class="issue-line">
-                            <td class="text-nowrap fw-semibold sku-cell">—</td>
+                            <td class="text-nowrap fw-semibold sku-cell"></td>
                             <td>
                                 <select name="Lines[@i].BookId" class="form-select book-select" required data-searchable data-detail-url="@Url.Action("Details", "Books")">
                                     <option value="">-- Chọn sản phẩm --</option>
@@ -79,18 +78,21 @@
                                         </option>
                                     }
                                 </select>
+                                <span asp-validation-for="Lines[i].BookId" class="text-danger small"></span>
                             </td>
                             <td>
                                 <input name="Lines[@i].Quantity" type="number" min="1" max="1000000"
                                        value="@Model.Lines[i].Quantity" class="form-control quantity-input" required />
+                                <span asp-validation-for="Lines[i].Quantity" class="text-danger small"></span>
                             </td>
                             <td>
                                 <input name="Lines[@i].Unit" value="@Model.Lines[i].Unit" maxlength="30"
                                        list="unitOptions" class="form-control unit-input" required />
+                                <span asp-validation-for="Lines[i].Unit" class="text-danger small"></span>
                             </td>
                             <td>
                                 <button type="button" class="btn btn-sm btn-outline-danger remove-line"
-                                        aria-label="Xóa dòng sản phẩm">×</button>
+                                        aria-label="Xóa dòng sản phẩm">@await Html.PartialAsync("_ButtonIcon", "trash")</button>
                             </td>
                         </tr>
                     }
@@ -98,7 +100,7 @@
             </table>
         </div>
         <div class="add-line-row">
-            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">＋ Thêm dòng</button>
+            <button type="button" id="addLine" class="btn btn-sm btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "plus")Thêm dòng</button>
         </div>
         <datalist id="unitOptions">
             <option value="Cuốn"></option>
@@ -114,8 +116,8 @@
     </section>
 
     <div class="d-flex flex-wrap gap-2 mt-3">
-        <button type="submit" class="btn btn-primary">Lưu điều chỉnh</button>
-        <a asp-action="Details" asp-route-id="@Model.StockIssueId" class="btn btn-outline-secondary">Hủy</a>
+        <button type="submit" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "save")Lưu điều chỉnh</button>
+        <a asp-action="Details" asp-route-id="@Model.StockIssueId" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
     </div>
 </form>
 
@@ -139,7 +141,7 @@
                 let total = 0;
                 lines.querySelectorAll(".issue-line").forEach((row) => {
                     const sku = row.querySelector(".book-select").selectedOptions[0]?.dataset.sku;
-                    row.querySelector(".sku-cell").textContent = sku || "—";
+                    row.querySelector(".sku-cell").textContent = sku || "";
                     total += Number(row.querySelector(".quantity-input").value) || 0;
                 });
                 document.getElementById("totalQuantity").textContent = formatter.format(total);

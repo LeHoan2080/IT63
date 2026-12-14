@@ -9,10 +9,6 @@
 
 <section class="page-heading align-items-start">
     <div>
-        <div class="eyebrow">
-            <a asp-controller="SalesReturns" asp-action="Index">Đơn trả hàng</a>
-            / @(isEdit ? Model.OrderNumber : "Tạo mới")
-        </div>
         <h1 class="page-title">@(isEdit ? $"Sửa đơn trả hàng {Model.OrderNumber}" : "Tạo đơn trả hàng")</h1>
         <p class="page-subtitle">
             Trả hàng cho đơn bán
@@ -74,10 +70,11 @@
                                                data-price="@line.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                                data-tax-rate="@line.TaxRatePercent.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                                aria-label="Số lượng trả @line.SKU" />
+                                        <span asp-validation-for="Lines[i].Quantity" class="text-danger small"></span>
                                     </td>
                                     <td class="text-end text-nowrap return-line-total"></td>
                                     <td class="text-end text-nowrap">
-                                        <div>@(line.TaxCode ?? "—") · @BookSalesCore.Services.SalesTax.FormatRate(line.TaxRatePercent)</div>
+                                        <div>@(string.IsNullOrWhiteSpace(line.TaxCode) ? "" : line.TaxCode + " · ")@BookSalesCore.Services.SalesTax.FormatRate(line.TaxRatePercent)</div>
                                         <div class="small text-muted return-line-tax"></div>
                                     </td>
                                     <td class="text-end text-nowrap fw-semibold return-line-after-tax"></td>
@@ -120,15 +117,15 @@
                     Đơn trả phải được <strong>quản lý bán hàng duyệt</strong> thì mới sinh phiếu nhập kho và cộng lại tồn.
                 </p>
                 <div class="d-grid gap-2">
-                    <button type="submit" name="SubmitForApproval" value="true" class="btn btn-primary">Lưu và gửi duyệt</button>
-                    <button type="submit" name="SubmitForApproval" value="false" class="btn btn-outline-primary">Lưu nháp</button>
+                    <button type="submit" name="SubmitForApproval" value="true" class="btn btn-primary">@await Html.PartialAsync("_ButtonIcon", "send")Lưu và gửi duyệt</button>
+                    <button type="submit" name="SubmitForApproval" value="false" class="btn btn-outline-primary">@await Html.PartialAsync("_ButtonIcon", "save")Lưu nháp</button>
                     @if (isEdit)
                     {
-                        <a asp-action="Details" asp-route-id="@Model.SalesReturnId" class="btn btn-outline-secondary">Hủy</a>
+                        <a asp-action="Details" asp-route-id="@Model.SalesReturnId" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
                     }
                     else
                     {
-                        <a asp-controller="Sales" asp-action="Details" asp-route-id="@Model.OriginalSalesOrderId" class="btn btn-outline-secondary">Hủy</a>
+                        <a asp-controller="Sales" asp-action="Details" asp-route-id="@Model.OriginalSalesOrderId" class="btn btn-outline-secondary">@await Html.PartialAsync("_ButtonIcon", "close")Hủy</a>
                     }
                 </div>
             </section>
