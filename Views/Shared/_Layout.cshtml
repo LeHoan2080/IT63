@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0c7480" />
-    <title>@ViewData["Title"] - Nhà sách Phương Nam</title>
+    <title>@ViewData["Title"] - Quản lý bán sách</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -55,11 +55,11 @@
                 <button class="sidebar-close" type="button" aria-label="Đóng menu" aria-controls="appSidebar">
                     <span aria-hidden="true">×</span>
                 </button>
-                <a asp-controller="Home" asp-action="Index" class="brand-lockup" aria-label="Nhà sách Phương Nam - Tổng quan">
-                    <img class="brand-logo" src="~/images/phuong-nam-logo.png" alt="" asp-append-version="true" />
+                <a asp-controller="Home" asp-action="Index" class="brand-lockup" aria-label="Quản lý bán sách - Tổng quan">
+                    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
                     <span>
-                        <strong>Nhà sách Phương Nam</strong>
-                        <small>QUẢN LÝ BÁN SÁCH</small>
+                        <strong>Quản lý bán sách</strong>
+                        <small>PHẦN MỀM QUẢN LÝ</small>
                     </span>
                 </a>
 
@@ -199,7 +199,7 @@
                     }
                     @RenderBody()
                 </main>
-                <footer class="app-footer">Nhà sách Phương Nam · Quản lý bán sách</footer>
+                <footer class="app-footer">Phần mềm quản lý bán sách</footer>
             </div>
         </div>
     }

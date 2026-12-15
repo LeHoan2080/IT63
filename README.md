@@ -1,4 +1,4 @@
-# Nhà sách Phương Nam
+# Phần mềm quản lý bán sách
 
 Ứng dụng MVC quản lý danh mục sách, khách hàng, báo giá/đơn bán và báo cáo doanh số.
 
